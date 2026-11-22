@@ -336,6 +336,16 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .job b{display:block;margin-bottom:4px}
 .job ul{margin:6px 0 0;padding-left:18px;font-size:13px}
 .job .hint{margin-top:8px;font-size:12px;color:var(--sub)}
+/* 유통기한 탭 */
+.xin{width:100%;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:10px 12px;font-size:16px;margin-bottom:8px}
+.xrow2{display:flex;gap:8px;align-items:stretch}.xrow2 .xin{margin-bottom:0;flex:1;min-width:0}.xrow2 .btn{white-space:nowrap}
+.xit{border-top:1px solid var(--line);padding:10px 0}.xit:first-child{border-top:0}
+.xhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}.xhead small{color:var(--sub);font-size:12px}
+.xdel{border:0;background:none;color:var(--sub);font-size:20px;line-height:1;padding:0 4px}
+.xchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.xchip{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 12px;font-size:13px}
+.xchip.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+.xd{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto}.xd.soon{color:var(--warn)}.xd.past{color:var(--sub);text-decoration:line-through}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
@@ -408,6 +418,7 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
     <section id="v-unv" hidden></section>
     <section id="v-trend" hidden></section>
     <section id="v-photo" hidden></section>
+    <section id="v-exp" hidden></section>
     <div class="foot"><button id="logout" type="button">로그아웃</button></div>
   </main>
 
@@ -417,6 +428,7 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
     <button data-tab="unv" id="unvTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>확인<i class="bd" id="unvBadge" hidden></i></button>
     <button data-tab="trend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>추이</button>
     <button data-tab="photo" id="photoTab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진</button>
+    <button data-tab="exp" id="expTab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>유통기한</button>
   </div></nav>
 </div>
 
@@ -1096,6 +1108,104 @@ function paintStatus() {
   $("pJob").innerHTML = h;
 }
 
+// ---------- 유통기한: 이름·사진 올리기 → 맥이 날짜 읽기 → 폰에서 확정 → 맥이 미리알림 등록 ----------
+const X = {built: false, st: null, timer: null, busy: false, file: null, pick: {}};
+const XERR = {not_allowed: "올리기 권한이 없어요.", bad_name: "이름을 1~40자로 입력해 주세요.", bad_size: "사진이 너무 크거나 비어 있어요.",
+  exp_full: "처리 대기 중인 항목이 너무 많아요(30건). 먼저 정리해 주세요.", bad_date: "날짜가 올바르지 않아요.",
+  not_ready: "지금은 확정할 수 없는 상태예요.", busy: "맥이 처리 중이라 지금은 지울 수 없어요.",
+  bad_login: "로그인이 풀렸어요. 다시 로그인해 주세요.", locked: "5번 틀려서 10분간 잠겼어요.", network: "인터넷 연결을 확인해주세요."};
+const xErr = r => r.code === "PGRST202" ? "서버에 유통기한 설정이 아직 안 돼 있어요 (expiry.sql 실행 필요)." : XERR[r.error] || "오류: " + (r.error || r.message || "알 수 없음");
+const ddays = s => Math.round((Date.parse(s + "T00:00:00") - new Date().setHours(0, 0, 0, 0)) / 86400000);
+const xMsg = (t, bad) => { const m = $("xMsg"); if (m) { m.textContent = t || ""; m.className = "pmsg" + (bad ? " bad" : ""); } };
+function xStopPoll() { if (X.timer) { clearInterval(X.timer); X.timer = null; } }
+function buildExp() {
+  if (X.built) return; X.built = true;
+  $("v-exp").innerHTML = `
+    <div class="card"><h2><span>유통기한 추가</span><em><span class="pill" id="xRunner"></span></em></h2>
+      <input id="xFile" type="file" accept="image/*" hidden>
+      <input class="xin" id="xName" placeholder="품목 이름 (예: 우유, 스타벅스 쿠폰)" maxlength="40" autocomplete="off">
+      <div class="xrow2"><select class="xin" id="xKind" aria-label="종류"><option>식품</option><option>쿠폰</option><option>기타</option></select>
+        <button class="btn" id="xPick" type="button">날짜 사진</button></div>
+      <div class="sub" id="xPicked" style="margin:6px 0 0"></div>
+      <div class="btns"><button class="btn pri" id="xAdd" type="button">추가</button></div>
+      <div class="pmsg" id="xMsg"></div></div>
+    <div class="card"><h2><span>목록</span><em>3일 전 + 당일 09:00 미리알림</em></h2><div id="xList"></div></div>`;
+  $("xPick").onclick = () => $("xFile").click();
+  $("xFile").onchange = e => { X.file = e.target.files[0] || null; e.target.value = ""; xPicked(); };
+  $("xPicked").onclick = e => { if (e.target.closest("button")) { X.file = null; xPicked(); } };
+  $("xAdd").onclick = xUpload;
+  const L = $("xList");
+  L.onclick = async e => {
+    const c = creds(); if (!c) return;
+    const del = e.target.closest("[data-xdel]"), chip = e.target.closest("[data-xc]"), ok = e.target.closest("[data-xok]");
+    if (chip) { X.pick[chip.dataset.xc] = chip.dataset.d; xPaint(true); return; }
+    if (del) {
+      del.disabled = true;
+      const r = await rpc("g_exp_remove", {p_name: c.name, p_pin: c.pin, p_id: del.dataset.xdel});
+      if (!r.ok) toast(xErr(r), 4000); else toast("목록에서 지웠어요 (이미 만든 미리알림은 그대로예요)", 3500);
+      xRefresh(); return;
+    }
+    if (ok) {
+      const id = ok.dataset.xok, inp = L.querySelector(`[data-xdate="${id}"]`), d = inp ? inp.value : "";
+      if (!d) { toast("날짜를 골라 주세요.", 3000); return; }
+      if (ddays(d) < 0 && !confirm("이미 지난 날짜예요. 그래도 확정할까요?")) return;
+      ok.disabled = true;
+      const r = await rpc("g_exp_confirm", {p_name: c.name, p_pin: c.pin, p_id: id, p_date: d});
+      if (!r.ok) toast(xErr(r), 4000); else { delete X.pick[id]; toast("확정했어요. 맥이 알림을 만들어요 (보통 1분 안)", 3500); }
+      xRefresh();
+    }
+  };
+  L.onchange = e => { const i = e.target.closest("[data-xdate]"); if (i) X.pick[i.dataset.xdate] = i.value; };
+}
+function xPicked() { $("xPicked").innerHTML = X.file ? `사진: ${esc(X.file.name || "선택됨")} <button type="button" class="xdel" aria-label="사진 빼기">×</button>` : "사진 없이 추가하면 날짜를 직접 입력해요."; }
+async function xUpload() {
+  const c = creds(); if (!c || X.busy) return;
+  const name = $("xName").value.trim(); if (!name) { xMsg("품목 이름을 입력해 주세요.", true); return; }
+  X.busy = true; $("xAdd").disabled = true; xMsg(X.file ? "올리는 중…" : "");
+  try {
+    const withPhoto = !!X.file, b64 = withPhoto ? await toJpeg(X.file) : "";
+    const r = await rpc("g_exp_upload", {p_name: c.name, p_pin: c.pin, p_item: name, p_kind: $("xKind").value, p_data: b64});
+    if (!r.ok) throw new Error(xErr(r));
+    $("xName").value = ""; X.file = null; xPicked();
+    xMsg(withPhoto ? "올렸어요. 맥이 날짜를 읽으면 아래에서 확정해 주세요 (보통 1분 안)." : "추가했어요. 아래에서 날짜를 입력해 확정해 주세요.");
+  } catch (e) { xMsg(e.message === "decode" ? "사진을 열 수 없어요 (HEIC 등)" : e.message === "too big" ? "너무 커서 줄일 수 없어요" : e.message, true); }
+  X.busy = false; $("xAdd").disabled = false; xRefresh();
+}
+function openExp() { buildExp(); xPicked(); xRefresh(); }
+async function xRefresh() {
+  const c = creds(); if (!c) return;
+  const r = await rpc("g_exp_list", {p_name: c.name, p_pin: c.pin});
+  if (!r.ok) { if ($("xList")) $("xList").innerHTML = `<div class="job err"><b>불러오지 못했어요</b>${esc(xErr(r))}</div>`; xStopPoll(); return; }
+  X.st = r; xPaint();
+  const active = r.items.some(i => i.status === "new" || i.status === "confirmed");
+  if (active && !X.timer && state.tab === "exp") X.timer = setInterval(xRefresh, 4000);
+  if (!active) xStopPoll();
+}
+function xPaint(force) {
+  const r = X.st; if (!r || !$("xList")) return;
+  const age = r.runner_at ? (Date.parse(r.now) - Date.parse(r.runner_at)) / 1000 : null, alive = age !== null && age < 180;
+  $("xRunner").className = "pill " + (alive ? "on" : "off");
+  $("xRunner").innerHTML = `<i></i>${alive ? "맥 연결됨" : "맥 응답 없음"}`;
+  const ae = document.activeElement;
+  if (!force && ae && ae.tagName === "INPUT" && $("xList").contains(ae)) return;   // don't wipe a date being typed
+  $("xList").innerHTML = r.items.length ? r.items.map(xItem).join("") : '<div class="sub" style="padding:4px 0 6px">아직 없어요.</div>';
+}
+function xItem(it) {
+  const del = `<button class="xdel" data-xdel="${it.id}" aria-label="지우기" type="button">×</button>`;
+  const head = right => `<div class="xhead"><span><b>${esc(it.name)}</b> <small>${esc(it.kind)}${it.expiry ? " · " + esc(it.expiry) : ""}</small></span>${right}</div>`;
+  if (it.status === "new") return `<div class="xit">${head(del)}<div class="sub"><span class="spin"></span>맥이 날짜를 읽는 중… (보통 1분 안)</div></div>`;
+  if (it.status === "confirmed") return `<div class="xit">${head("")}<div class="sub"><span class="spin"></span>맥이 미리알림을 만드는 중…</div></div>`;
+  if (it.status === "done") {
+    const n = ddays(it.expiry), lab = n < 0 ? "지남" : n === 0 ? "오늘" : "D-" + n;
+    return `<div class="xit">${head(`<span class="xd ${n < 0 ? "past" : n <= 3 ? "soon" : ""}">${lab}</span>${del}`)}<div class="sub">⏰ ${esc(it.message || "알림 등록됨")}</div></div>`;
+  }
+  const cands = Array.isArray(it.candidates) ? it.candidates : [], val = X.pick[it.id] || (cands[0] && cands[0].date) || "";
+  const chips = cands.map((c, i) => `<button type="button" class="xchip ${c.date === val ? "on" : ""}" data-xc="${it.id}" data-d="${esc(c.date)}">${esc(c.date)}${i === 0 ? " · 추천" : ""}</button>`).join("");
+  const note = it.status === "error" ? `<div class="pmsg bad">${esc(it.message || "알림을 만들지 못했어요")} 날짜를 다시 확정하면 다시 시도해요.</div>`
+    : it.message ? `<div class="pmsg">${esc(it.message)}</div>` : `<div class="sub">날짜를 확인하고 확정해 주세요${cands.length ? " (후보를 눌러 고를 수 있어요)" : ""}</div>`;
+  return `<div class="xit">${head(del)}${note}${chips ? `<div class="xchips">${chips}</div>` : ""}<div class="xrow2"><input class="xin" type="date" data-xdate="${it.id}" value="${esc(val)}"><button class="btn pri" type="button" data-xok="${it.id}">확정</button></div></div>`;
+}
+
 // ---------- routing / events ----------
 const curMonth = () => { const n = new Date(), k = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`; return MONTHS.includes(k) ? k : MONTHS[MONTHS.length - 1]; };
 function renderHeader() {
@@ -1115,16 +1225,18 @@ function setAxis(a) {
 function paintAxis() { document.querySelectorAll("#axisBar [data-axis]").forEach(b => b.classList.toggle("on", b.dataset.axis === AXIS)); }
 function show(tab, keep) {
   state.tab = tab; store("g-tab", tab);
-  ["sum", "list", "unv", "trend", "photo"].forEach(t => $("v-" + t).hidden = t !== tab);
-  $("axisBar").hidden = tab === "unv" || tab === "photo"; paintAxis();
+  ["sum", "list", "unv", "trend", "photo", "exp"].forEach(t => $("v-" + t).hidden = t !== tab);
+  $("axisBar").hidden = tab === "unv" || tab === "photo" || tab === "exp"; paintAxis();
   document.querySelectorAll(".tabbar button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
-  $("monthSel").parentNode.parentNode.style.visibility = (tab === "trend" || tab === "photo") ? "hidden" : "visible";
-  $("todayM").style.visibility = (tab === "trend" || tab === "photo") ? "hidden" : "visible";
+  $("monthSel").parentNode.parentNode.style.visibility = (tab === "trend" || tab === "photo" || tab === "exp") ? "hidden" : "visible";
+  $("todayM").style.visibility = (tab === "trend" || tab === "photo" || tab === "exp") ? "hidden" : "visible";
+  $("gearTop").style.visibility = tab === "exp" ? "hidden" : "visible";
   if (tab === "sum") renderSummary();
   if (tab === "list") { buildListControls(); paintList(); }
   if (tab === "unv") renderChk();
   if (tab === "trend") renderTrend();
   if (tab === "photo") openPhoto(); else stopPoll();
+  if (tab === "exp") openExp(); else xStopPoll();
   if (!keep) window.scrollTo(0, 0);
 }
 function setMonth(m) { state.unv = false; state.month = m; store("g-month", m); state.limit = +pref("l_limit"); renderHeader(); show(state.tab); }
@@ -1266,7 +1378,7 @@ document.addEventListener("touchstart", e => {
         skip: !!e.target.closest(".chips,.bars,.scroll,table,input,select,textarea,.days,details[open],.thumbs") || t.clientX < 24 || t.clientX > window.innerWidth - 24};   // scrollable strips and the screen edge (browser back) keep their own swipe
 }, {passive: true});
 document.addEventListener("touchend", e => {
-  if (!sw) return; const g = sw; sw = null; if (g.skip || state.tab === "photo" || !pref("g_swipe")) return;
+  if (!sw) return; const g = sw; sw = null; if (g.skip || state.tab === "photo" || state.tab === "exp" || !pref("g_swipe")) return;
   const t = e.changedTouches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
   if (Math.abs(dx) < 70 || Math.abs(dx) < 1.6 * Math.abs(dy) || Date.now() - g.t > 700) return;
   swipeMonth(dx < 0 ? 1 : -1);                                       // finger to the left = next month, to the right = previous month
@@ -1309,10 +1421,10 @@ function applyData(r) {
   if (!state.month) state.month = (sm && (sm === "전체" || MONTHS.includes(sm))) ? sm : MONTHS[MONTHS.length - 1];
   CAN_UP = !!r.can_upload;
   IGN = new Map((r.ignored || []).map(x => [x.key, x.label]));
-  $("photoTab").hidden = !CAN_UP;
+  $("photoTab").hidden = !CAN_UP; $("expTab").hidden = !CAN_UP;
   if (st === "gap") st = "unv";
-  if (st && ["sum", "list", "unv", "trend"].concat(CAN_UP ? ["photo"] : []).includes(st) && !renderTrend.started) state.tab = st;
-  if (state.tab === "photo" && !CAN_UP) state.tab = "sum";
+  if (st && ["sum", "list", "unv", "trend"].concat(CAN_UP ? ["photo", "exp"] : []).includes(st) && !renderTrend.started) state.tab = st;
+  if ((state.tab === "photo" || state.tab === "exp") && !CAN_UP) state.tab = "sum";
   renderTrend.started = true;
   updateUnvBadge(); updateGapBadge();
   view("app"); renderHeader(); show(state.tab);
