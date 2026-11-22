@@ -810,6 +810,7 @@ function renderSummary() {
   const chkRows = allRows.filter(needs), nU = chkRows.filter(isUnv).length, nM = chkRows.filter(isMis).length;
   if (chkRows.length && pref("s_chkbar")) html += `<button class="unvbar" data-chk="1" type="button"><span><b>확인이 필요한 항목 ${chkRows.length}건</b> · ${won(sum(chkRows.map(r => r.amount)))}<br><span class="sub">검증 안 됨 ${nU}건 · 카드 내역과 불일치 ${nM}건 · 눌러서 확인하세요.</span></span><span>›</span></button>`;
   // 대분류 > 중분류 > 소분류: touch a row to go one level deeper
+  while (state.dpath.length && !Object.keys(sumsAt(rows, state.dpath.slice(0, -1))).includes(state.dpath[state.dpath.length - 1])) state.dpath = state.dpath.slice(0, -1);
   const path = state.dpath.slice(0, 2), d = path.length, by = sumsAt(rows, path);
   const list = Object.entries(by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const pos = sum(list.map(x => x[1])) || 1;
@@ -819,7 +820,7 @@ function renderSummary() {
         <span class="cat-pct num">${Math.round(v / pos * 100)}%</span><span class="cat-amt num">${won(v)}</span><span class="chev">›</span></div>
         ${d < 2 ? `<div class="cat-kids">${esc(Object.entries(sumsAt(rows, [...path, c])).filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k).join(" · "))}${Object.keys(sumsAt(rows, [...path, c])).length > 4 ? " …" : ""}</div>` : ""}
         <div class="cat-bar"><i class="${over ? "over" : ""}" style="width:${b > 0 ? Math.min(v / b * 100, 100) : v / pos * 100}%;background:${col}"></i></div>
-        ${b > 0 ? `<div class="cat-sub num">예산 ${won(b)} · <span class="${over ? "over" : ""}">${over ? "초과 +" + won(v - b) : Math.round(v / b * 100) + "% 사용"}</span></div>` : ""}</button>`; }).join("") +
+        ${b > 0 ? `<div class="cat-sub num">예산 ${won(b)} · <span class="${over ? "over" : ""}">${over ? "초과 +" + won(v - b) : Math.round(v / b * 100) + "% 사용"}</span></div>` : ""}</button>`; }).join("") + (list.length ? "" : `<div class="empty">${m === "전체" ? "" : esc(m) + "에는 "}표시할 지출 내역이 없어요</div>`) +
     `<button class="btn" data-seehist="1" type="button" style="width:100%;margin-top:10px">${path.length ? esc(path.join(" › ")) + " " : ""}내역 보기</button>` +
     (real && bud > 0 ? `<div class="sub" style="margin-top:8px">예산은 Claude가 소비 기록을 보고 업데이트합니다</div>` : "") + `</div>`;
   // daily chart
@@ -843,6 +844,11 @@ function renderSummary() {
 function buildListControls() {
   document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x.dataset.sort === state.sort));
   const rows = monthRows(state.month);
+  // drop choices that do not exist in this month (otherwise the list is empty and the chip to undo it is hidden)
+  for (let d = 0; d < state.f.length; d++) if (!(state.f[d] in sumsAt(rows, state.f.slice(0, d)))) { state.f = state.f.slice(0, d); break; }
+  { const have = new Set(rows.map(r => r.src)); [...state.srcs].forEach(x => { if (!have.has(x)) state.srcs.delete(x); }); }
+  if (state.xs && !rows.some(r => xsOf(r))) state.xs = false;
+  if (state.unv && !rows.some(r => isUnv(r))) state.unv = false;
   const chipRow = d => {
     if (d > state.f.length) return "";                         // the next row appears once the row above has a choice
     const by = sumsAt(rows, state.f.slice(0, d)), names = Object.keys(by).sort((x, y) => Math.abs(by[y]) - Math.abs(by[x]));
@@ -884,7 +890,8 @@ function paintList() {
     html += rowHtml(r, rowAmt(r), state.sort === "amount");
   });
   if (rows.length > shown.length) html += `<button class="more" id="moreBtn">${rows.length - shown.length}건 더 보기</button>`;
-  $("listBody").innerHTML = html || '<div class="empty">조건에 맞는 내역이 없어요</div>';
+  const act = [state.f.length ? state.f.join(" › ") : "", state.xs ? "통계 제외만" : "", state.unv ? "검증 안 됨만" : "", srcs.size ? [...srcs].join(", ") : "", ql ? `"${q.trim()}"` : ""].filter(Boolean);
+  $("listBody").innerHTML = html || `<div class="empty">${state.month === "전체" ? "" : esc(state.month) + "에는 "}조건에 맞는 내역이 없어요${act.length ? `<br><span class="sub">적용 중: ${esc(act.join(" · "))}</span><br><button class="btn" id="resetF" type="button" style="margin-top:12px">필터 모두 해제</button>` : ""}</div>`;
   $("qClear").hidden = !state.q;
 }
 
@@ -1318,7 +1325,8 @@ $("srcChips").onclick = e => { const b = e.target.closest(".chip"); if (!b) retu
   if (b.dataset.x) state.xs = !state.xs; else if (b.dataset.u) state.unv = !state.unv; else state.srcs.has(s) ? state.srcs.delete(s) : state.srcs.add(s); state.limit = +pref("l_limit"); buildListControls(); paintList(); };
 document.querySelector(".seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; state.sort = b.dataset.sort; state.limit = +pref("l_limit");
   document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); paintList(); };
-$("listBody").onclick = e => { if (e.target.id === "moreBtn") { state.limit += 200; paintList(); return; }
+$("listBody").onclick = e => { if (e.target.id === "resetF") { state.f = []; state.srcs = new Set(); state.xs = false; state.unv = false; state.q = ""; $("q").value = ""; buildListControls(); paintList(); return; }
+  if (e.target.id === "moreBtn") { state.limit += 200; paintList(); return; }
   const r = e.target.closest(".row.click"); if (r) r.classList.toggle("open"); };
 
 const GEAR_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
