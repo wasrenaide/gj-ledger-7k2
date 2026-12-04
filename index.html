@@ -328,6 +328,7 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .dupopt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .mform .dupopt input{width:20px;height:20px;min-height:0;flex:none}.mform .dupopt span{font-size:14px;color:var(--text);margin:0;min-width:0;overflow-wrap:anywhere}.dupopt small{display:block;font-size:12px;color:var(--sub)}
 .chip.dupchip{border-color:#e8590c;color:#e8590c}.chip.dupchip.on{background:#e8590c;color:#fff}
+.mg{padding:12px 14px;font-size:14px;margin-bottom:8px}.mghd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.mgwarn{font-size:12px;color:var(--warn);margin-top:4px}
 #helpBack{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
   padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 #helpBox{background:var(--card);color:var(--text);border-radius:16px;padding:18px 18px 16px;max-width:420px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.35)}
@@ -471,7 +472,7 @@ document.addEventListener("touchmove", e => { if (e.touches.length > 1) e.preven
 const $ = id => document.getElementById(id);
 let ROWS = [], COLORS = {}, BUDGET = {"기본": {}, "월별": {}, "기록": [], "상태": ""}, COVER = "";
 let MONTHS = [], CATS = [];
-const state = {dupOnly: false, dupAll: false, tab: "sum", month: null, q: "", f: [], xs: false, dpath: [], tpath: [], tr: null, ck: "all", srcs: new Set(), ugroup: "전체", gg: "mismatch", ignOpen: {unv: false, gap: false}, sort: "date", limit: 120, tcat: "전체", tmonth: null};
+const state = {merged: false, dupOnly: false, dupAll: false, tab: "sum", month: null, q: "", f: [], xs: false, dpath: [], tpath: [], tr: null, ck: "all", srcs: new Set(), ugroup: "전체", gg: "mismatch", ignOpen: {unv: false, gap: false}, sort: "date", limit: 120, tcat: "전체", tmonth: null};
 
 // ---------- 도움말 (? 아이콘 → 팝업) ----------
 const HELP = {
@@ -883,7 +884,9 @@ function buildListControls() {
   const srcs = [...new Set(rows.map(r => r.src))].sort(), nx = rows.filter(r => xsOf(r)).length;
   const open = CAN_UP ? [...new Set(dupGroups(ROWS).values())] : [], nd = open.filter(g => verdict(g).merge !== false).length;   // merge candidates, all months
   if (!open.length) state.dupOnly = false;
-  $("srcChips").innerHTML = (open.length ? `<button class="chip sm dupchip ${state.dupOnly ? "on" : ""}" data-m="1">합칠 내역만 ${nd}</button>` : "") + (nx ? `<button class="chip sm ${state.xs ? "on" : ""}" data-x="1">통계 제외만 ${nx}</button>` : "") +
+  const nm = CAN_UP ? M.deleted.filter(d => d.keep).length : 0;
+  if (!nm) state.merged = false;
+  $("srcChips").innerHTML = (open.length ? `<button class="chip sm dupchip ${state.dupOnly ? "on" : ""}" data-m="1">합칠 내역만 ${nd}</button>` : "") + (nm ? `<button class="chip sm ${state.merged ? "on" : ""}" data-g="1">합친 내역 ${nm}</button>` : "") + (nx ? `<button class="chip sm ${state.xs ? "on" : ""}" data-x="1">통계 제외만 ${nx}</button>` : "") +
     (srcs.length > 1 ? srcs.map(s => `<button class="chip sm ${state.srcs.has(s) ? "on" : ""}" data-s="${esc(s)}">${esc(s)}</button>`).join("") : "");
 }
 const stTag = r => r.st === "manual" ? `<span class="stg vf">${r.edited ? "수정함" : "직접 입력"}</span>` : r.st === "confirmed" ? '<span class="stg cf">확정완료</span>' : r.st === "verified" ? '<span class="stg vf">검증완료</span>'
@@ -921,7 +924,7 @@ function editRow(r) {
   openManual({row: r, ref: r.ref || "", note, date: r.date, store: r.store.slice(0, 40), amount: Math.round(r.amount), cat: top && top.category});
 }
 function deletedBox() {
-  const list = M.deleted.filter(d => state.month === "전체" || d.date.startsWith(state.month));
+  const list = M.deleted.filter(d => !d.keep && (state.month === "전체" || d.date.startsWith(state.month)));
   return CAN_UP && list.length ? `<details class="ignbox"><summary>삭제한 항목 ${list.length}건</summary>` + list.map(d =>
     `<div class="ig-item"><span class="num">${d.date.slice(5).replace("-", "/")} ${esc(d.store)} · ${won(d.amount)}</span><button class="ign" type="button" data-restore="${esc(d.id)}">되돌리기</button></div>`).join("") + "</details>" : "";
 }
@@ -931,15 +934,17 @@ function rowHtml(r, a, showDate, opt) {
   return `<div class="row ${has || del ? "click" : ""} ${r.ok === false ? "unvrow" : ""}" style="--rc:${color(keys[0])}"><div class="top2"><div class="nm-wrap" style="min-width:0">
     <div class="nm">${esc(r.store)}${stTag(r)}${xsOf(r) ? '<span class="stg xs">통계 제외</span>' : ""}${opt && opt.gap ? gapTag(r) : ""}</div>
     <div class="meta">${keys.map(k => { const top = r.items.filter(i => i.category === k).sort((x, y) => y.amount - x.amount)[0], big = MID2L1[k];
-      return `<span class="tag"><span class="dot" style="background:${color(k)};width:7px;height:7px"></span>${big && pref("l_path") ? esc(big) + " › " : ""}${esc(k)}${keys.length > 1 ? " " + rs[k].toLocaleString("ko-KR") : ""}</span>${top && top.c3 && top.c3 !== "기타" && pref("l_c3") ? `<span class="tag">${esc(top.c3)}</span>` : ""}`; }).join("")}${r.photo && pref("l_photo") ? `<span class="tag">사진 ${esc(r.photo)}</span>` : ""}${r.approval && pref("l_appr") ? `<span class="tag">승인 ${esc(r.approval)}</span>` : ""}<span>${pref("l_card") ? esc(r.card || (r.src === "영수증" ? "카드사 미확인" : r.src)) : ""}${showDate ? " · " + r.date.slice(2).replace(/-/g, ".") : ""}</span></div>${r.ok === false && r.why ? `<div class="why">${esc(r.why)}</div>` : ""}${opt && opt.gap && r.near ? `<div class="near">비슷한 카드 내역: <b>${esc(r.near)}</b></div>` : ""}</div>
+      return `<span class="tag"><span class="dot" style="background:${color(k)};width:7px;height:7px"></span>${big && pref("l_path") ? esc(big) + " › " : ""}${esc(k)}${keys.length > 1 ? " " + rs[k].toLocaleString("ko-KR") : ""}</span>${top && top.c3 && top.c3 !== "기타" && pref("l_c3") ? `<span class="tag">${esc(top.c3)}</span>` : ""}`; }).join("")}${r.time ? `<span class="tag num">${esc(r.time)}</span>` : ""}${r.photo && pref("l_photo") ? `<span class="tag">사진 ${esc(r.photo)}</span>` : ""}${r.approval && pref("l_appr") ? `<span class="tag">승인 ${esc(r.approval)}</span>` : ""}<span>${pref("l_card") ? esc(r.card || (r.src === "영수증" ? "카드사 미확인" : r.src)) : ""}${showDate ? " · " + r.date.slice(2).replace(/-/g, ".") : ""}</span></div>${r.ok === false && r.why ? `<div class="why">${esc(r.why)}</div>` : ""}${opt && opt.gap && r.near ? `<div class="near">비슷한 카드 내역: <b>${esc(r.near)}</b></div>` : ""}</div>
     <div class="am num ${a < 0 ? "neg" : ""}">${won(a)}</div></div>
     ${has ? `<div class="items">${r.items.map(i => `<div class="item"><span><span class="dot" style="background:${color(i.category)};width:7px;height:7px;margin-right:6px"></span>${esc(i.name)}</span><span class="num">${won(i.amount)}</span></div>`).join("")}</div>` : ""}${opt && opt.fix && r.ref && CAN_UP ? `<div class="igrow"><button class="ign" type="button" data-mfix="${esc(r.ref)}">고치기</button></div>` : ""}${opt && opt.ign && CAN_UP ? `<div class="igrow"><button class="ign" type="button" data-ign="1" data-keys="${esc(JSON.stringify(opt.ign === "wait" ? [igKey("gap", r)] : ignKeys(r)))}" data-label="${esc(r.date.slice(5) + " " + r.store + " " + won(r.amount))}" aria-label="이 항목 무시">${EYE}무시</button></div>` : ""}${del ? `<div class="delrow">${opt.edit ? `<button class="ign edit" type="button" data-editrow="${ROWS.indexOf(r)}">수정</button>` : ""}<button class="ign" type="button" data-delrow="${ROWS.indexOf(r)}">삭제</button></div>` : ""}</div>`;
 }
 // ---------- 같은 날짜·금액: 짝으로 묶어 보여주고, 합칠지 물어보기 ----------
-const dupKey = g => `${g[0].date}|${Math.round(g[0].amount)}|${g.length}`;   // a new third line asks again
+const dupKey = g => `${g[0].date}|${Math.round(g[0].amount)}|${g.length}${g.every(r => r.time && r.time === g[0].time) ? "|" + g[0].time : ""}`;   // a new third line asks again
 function dupGroups(rows) {                     // row -> its group (only groups still waiting for an answer)
   const by = {}; rows.forEach(r => { if (r.amount > 0) (by[`${r.date}|${Math.round(r.amount)}`] ||= []).push(r); });
-  const m = new Map(); Object.values(by).filter(g => g.length > 1 && !M.notDup.has(dupKey(g))).forEach(g => g.forEach(r => m.set(r, g)));
+  // different purchase times = different payments. A line without a time could be any of them, so then all stay together
+  const split = g => g.some(r => !r.time) ? [g] : Object.values(g.reduce((o, r) => ((o[r.time] ||= []).push(r), o), {}));
+  const m = new Map(); Object.values(by).flatMap(split).filter(g => g.length > 1 && !M.notDup.has(dupKey(g))).forEach(g => g.forEach(r => m.set(r, g)));
   return m;
 }
 const shopName = s => String(s).replace(/\(.*?\)|주식회사|\s/g, "").toLowerCase();
@@ -960,7 +965,7 @@ function openDup(g) {
   DUP = g; const v = verdict(g), best = g.slice().sort((a, b) => keepScore(b) - keepScore(a))[0];
   $("mBox").innerHTML = `<div class="mform"><b>합칠까요?</b><div class="sub">${esc(g[0].date.slice(5).replace("-", "/"))} · ${won(g[0].amount)} · ${g.length}건<br><b style="color:var(--text)">${esc(v.text)}</b></div>
     <div class="sub">남길 내역을 고르세요. 나머지는 지워지고, 내역 맨 아래에서 되돌릴 수 있어요.</div>
-    ${g.map((r, i) => `<label class="dupopt"><input type="radio" name="keep" value="${i}" ${r === best ? "checked" : ""}><span>${esc(r.store)}<small>${esc(r.st === "manual" ? "직접 입력" : r.src)}${r.card ? " · " + esc(r.card) : ""}${r.photo ? " · 사진 " + esc(r.photo) : ""}${r.items.length > 1 ? ` · 품목 ${r.items.length}개` : ""}</small></span></label>`).join("")}
+    ${g.map((r, i) => `<label class="dupopt"><input type="radio" name="keep" value="${i}" ${r === best ? "checked" : ""}><span>${esc(r.store)}<small>${r.time ? esc(r.time) + " · " : ""}${esc(r.st === "manual" ? "직접 입력" : r.src)}${r.card ? " · " + esc(r.card) : ""}${r.photo ? " · 사진 " + esc(r.photo) : ""}${r.items.length > 1 ? ` · 품목 ${r.items.length}개` : ""}</small></span></label>`).join("")}
     <div class="btns"><button class="btn ${v.merge === false ? "" : "pri"}" type="button" id="dupMerge">합치기</button><button class="btn ${v.merge === false ? "pri" : ""}" type="button" id="dupKeep">따로 두기</button><button class="btn" type="button" id="dupClose">닫기</button></div></div>`;
   $("mBack").hidden = false;
   $("dupClose").onclick = closeManual;
@@ -973,14 +978,26 @@ function openDup(g) {
     e.target.disabled = true;
     const keep = DUP[+$("mBox").querySelector("[name=keep]:checked").value];
     for (const r of DUP.filter(x => x !== keep)) {
-      if (!await askMac({op: "skip", ref: "merge:" + JSON.stringify({drop: rowKey(r), keep: rowKey(keep)})}, "합쳤어요 · 맥이 반영해요 (보통 1분 안)")) { e.target.disabled = false; return; }
+      if (!await askMac({op: "skip", ref: "merge:" + JSON.stringify({drop: rowKey(r), keep: rowKey(keep), time: r.time || "-"})}, "합쳤어요 · 맥이 반영해요 (보통 1분 안)")) { e.target.disabled = false; return; }
       ["card", "approval", "photo"].forEach(k => { if (r[k] && !keep[k]) keep[k] = r[k]; });
       ROWS = ROWS.filter(x => x !== r);
+      M.deleted.push({id: "", date: r.date, store: r.store, amount: Math.round(r.amount), keep: "1", lost_time: r.time || "", kept_time: keep.time || "", kept_store: keep.store});   // id arrives with the next reload
     }
     closeManual(); updateUnvBadge(); show(state.tab, true);
   };
 }
+function paintMerged() {   // every merge so far (all months), each can be undone
+  const list = M.deleted.filter(d => d.keep).sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount);
+  $("listInfo").innerHTML = `<span>전체 기간 · <b style="color:var(--text)">합친 ${list.length}건</b></span>`;
+  $("listBody").innerHTML = list.map(d => {
+    const differ = d.lost_time && d.kept_time && d.lost_time !== d.kept_time, at = t => t ? " " + esc(t) : "";
+    return `<div class="card mg"><div class="mghd"><b class="num">${d.date.slice(2).replace(/-/g, ".")} · ${won(d.amount)}</b>${d.id ? `<button class="ign" type="button" data-restore="${esc(d.id)}">풀기</button>` : '<span class="sub">반영 중</span>'}</div>
+      <div>지운 줄: ${esc(d.store)}<b class="num">${at(d.lost_time)}</b></div><div class="sub">남긴 줄: ${esc(d.kept_store || "")}${at(d.kept_time)}</div>
+      ${differ ? '<div class="mgwarn">결제 시각이 달라요 · 따로 결제라면 풀어 주세요</div>' : ""}</div>`; }).join("");
+}
 function paintList() {
+  $("qClear").hidden = !state.q;
+  if (state.merged) return paintMerged();
   const {f, srcs, q} = state, ql = q.trim().toLowerCase();
   const rowAmt = r => f.length ? sum(r.items.filter(i => matches(i, f)).map(i => i.amount)) : r.amount;
   let rows = monthRows(state.month).filter(r =>
@@ -1386,7 +1403,7 @@ function show(tab, keep) {
   if (tab === "photo") openPhoto(); else stopPoll();
   if (!keep) window.scrollTo(0, 0);
 }
-function setMonth(m) { state.dupOnly = false; state.month = m; store("g-month", m); state.limit = +pref("l_limit"); renderHeader(); show(state.tab); }
+function setMonth(m) { state.merged = false; state.dupOnly = false; state.month = m; store("g-month", m); state.limit = +pref("l_limit"); renderHeader(); show(state.tab); }
 $("todayM").onclick = () => setMonth(curMonth());
 $("prevM").onclick = () => setMonth(MONTHS[MONTHS.indexOf(state.month) - 1]);
 $("nextM").onclick = () => setMonth(MONTHS[MONTHS.indexOf(state.month) + 1]);
@@ -1427,7 +1444,7 @@ const filterClick = e => { const b = e.target.closest(".chip"); if (!b) return; 
   state.limit = +pref("l_limit"); buildListControls(); paintList(); };
 ["catChips", "catChips2", "catChips3"].forEach(id => $(id).onclick = filterClick);
 $("srcChips").onclick = e => { const b = e.target.closest(".chip"); if (!b) return; const s = b.dataset.s;
-  if (b.dataset.m) { state.dupOnly = !state.dupOnly; state.dupAll = false; } else if (b.dataset.x) state.xs = !state.xs; else state.srcs.has(s) ? state.srcs.delete(s) : state.srcs.add(s); state.limit = +pref("l_limit"); buildListControls(); paintList(); };
+  if (b.dataset.g) { state.merged = !state.merged; state.dupOnly = false; } else if (b.dataset.m) { state.merged = false; state.dupOnly = !state.dupOnly; state.dupAll = false; } else if (b.dataset.x) state.xs = !state.xs; else state.srcs.has(s) ? state.srcs.delete(s) : state.srcs.add(s); state.limit = +pref("l_limit"); buildListControls(); paintList(); };
 document.querySelector(".seg").onclick = e => { const b = e.target.closest("button"); if (!b) return; state.sort = b.dataset.sort; state.limit = +pref("l_limit");
   document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b)); paintList(); };
 $("listBody").onclick = e => {
@@ -1612,7 +1629,7 @@ $("loginForm").onsubmit = e => { e.preventDefault(); const n = $("inName").value
 $("logout").onclick = () => { store(SK, undefined); ROWS = []; $("inPin").value = ""; showLogin(""); };
 document.addEventListener("visibilitychange", () => { const s = fetchStore(SK); if (document.visibilityState === "visible" && s && !$("appView").hidden) load(s.name, s.pin); });
 // ---------- 버전: scripts/release.py 가 올릴 때마다 바꿈 ----------
-const APP_VERSION = "2026-12-05.4";
+const APP_VERSION = "2026-12-05.5";
 $("ver").textContent = "버전 " + APP_VERSION;
 const goVersion = v => location.replace(location.pathname + "?v=" + encodeURIComponent(v));   // a new address skips the phone's stored copy
 async function checkVersion(atStart) {
