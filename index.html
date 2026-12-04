@@ -41,7 +41,7 @@ button{cursor:pointer}
 .top{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -16px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px}
 .top-in{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:8px}
 .brand{font-weight:700;font-size:18px;letter-spacing:-.01em;flex:1;min-width:0}
-.brand small{display:block;font-weight:400;font-size:11px;color:var(--sub);letter-spacing:0}
+.brand small{display:block;font-weight:400;font-size:11px;color:var(--sub);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .todaybtn{flex:none;border:1px solid var(--accent);background:var(--card);color:var(--accent);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700}
 .todaybtn:active{background:var(--accent-soft)}
 .mnav{display:flex;align-items:center;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px}
@@ -49,6 +49,9 @@ button{cursor:pointer}
 .mnav button:disabled{opacity:.25;cursor:default}
 .mnav .sel{position:relative;min-width:92px;text-align:center;font-weight:700;font-size:15px;padding:0 6px}
 .mnav select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:16px}
+@media (max-width:400px){   /* narrow phones (iPhone 12 mini = 375): keep the header on one line */
+  .top-in{gap:6px}.todaybtn{padding:5px 9px;white-space:nowrap}.mnav{flex:none;gap:0}.mnav button{width:28px}.mnav .sel{min-width:0;padding:0 2px}
+}
 
 /* cards */
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow);min-width:0}
@@ -153,7 +156,6 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){.sl,.sr{animation:none}}
 .gearic{flex:none;width:36px;height:36px;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .gearic:active{background:var(--soft)}
-.axisbar{display:flex;justify-content:center;margin:2px 0 10px}.axisbar .seg{display:inline-flex;width:100%;max-width:320px}.axisbar .seg button{flex:1;padding:8px 6px;font-size:14px;font-weight:600}
 .gearrow{display:flex;justify-content:flex-end;margin:-4px 0 8px}
 .gear{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:500}
 .gear:active{background:var(--soft)}
@@ -336,16 +338,15 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .job b{display:block;margin-bottom:4px}
 .job ul{margin:6px 0 0;padding-left:18px;font-size:13px}
 .job .hint{margin-top:8px;font-size:12px;color:var(--sub)}
-/* 유통기한 탭 */
-.xin{width:100%;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:10px 12px;font-size:16px;margin-bottom:8px}
-.xrow2{display:flex;gap:8px;align-items:stretch}.xrow2 .xin{margin-bottom:0;flex:1;min-width:0}.xrow2 .btn{white-space:nowrap}
-.xit{border-top:1px solid var(--line);padding:10px 0}.xit:first-child{border-top:0}
-.xhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}.xhead small{color:var(--sub);font-size:12px}
-.xdel{border:0;background:none;color:var(--sub);font-size:20px;line-height:1;padding:0 4px}
-.xchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
-.xchip{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 12px;font-size:13px}
-.xchip.on{border-color:var(--accent);color:var(--accent);font-weight:700}
-.xd{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto}.xd.soon{color:var(--warn)}.xd.past{color:var(--sub);text-decoration:line-through}
+/* 직접 입력 */
+.mform{display:grid;gap:10px;margin-top:10px}
+.mform label span{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+.mform input,.mform select{width:100%;box-sizing:border-box;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+.mform .miss input{border-color:var(--warn)}.mform .miss span{color:var(--warn)}
+#mList h4{margin:16px 0 4px;font-size:12px;font-weight:500;color:var(--sub)}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:9px 0}
+.mrow>span{min-width:0;overflow-wrap:anywhere;font-size:14px}.mrow small{display:block;font-size:12px;color:var(--sub)}
+.mrow .acts{display:flex;gap:6px;flex:none}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
@@ -399,7 +400,6 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   </div></header>
 
   <main class="wrap">
-    <div id="axisBar" class="axisbar"><span class="seg"><button type="button" data-axis="item">소비항목별</button><button type="button" data-axis="vendor">구매처별</button></span></div>
     <section id="v-sum"></section>
     <section id="v-list" hidden>
       <div class="search">
@@ -418,7 +418,6 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
     <section id="v-unv" hidden></section>
     <section id="v-trend" hidden></section>
     <section id="v-photo" hidden></section>
-    <section id="v-exp" hidden></section>
     <div class="foot"><button id="logout" type="button">로그아웃</button></div>
   </main>
 
@@ -428,7 +427,6 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
     <button data-tab="unv" id="unvTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>확인<i class="bd" id="unvBadge" hidden></i></button>
     <button data-tab="trend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>추이</button>
     <button data-tab="photo" id="photoTab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진</button>
-    <button data-tab="exp" id="expTab" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>유통기한</button>
   </div></nav>
 </div>
 
@@ -516,25 +514,24 @@ const xsOf = r => (r._x !== undefined ? r._x : (r._x = xsMatch(r, xsRules())));
 const clearXs = () => ROWS.forEach(r => { delete r._x; });
 
 // ---------- 카테고리 편집 (규칙 · 대분류 묶음, 모두에게 적용) ----------
-let AXIS = "item", ITEM_TREE = {}, CFG_VTREE = {}, CFG_VCOLORS1 = {};
+let ITEM_TREE = {};
 let CFG_TREE = {}, CFG_COLORS1 = {}, CAT_DRAFT = null, CE = null, ceTab = "tidy", ceOpen = null;
 const catUser = () => { if (CAT_DRAFT) return CAT_DRAFT;
   const U = (SPREFS.cat && Object.keys(SPREFS.cat).length) ? SPREFS.cat : (fetchStore("g-cat") || {});
   const out = {...U, rules: (U.rules || []).map(r => ({...r, cat: al(r.cat)}))};
   if ((U.ver || 1) !== CFG_VER) { delete out.tree; delete out.colors1; }   // saved before the 재정비: use the new structure
   return out; };
-function applyCats() {   // 소비항목 기준(원래 분류 + 내 규칙) 또는 구매처 기준(가게 종류 › 가게)으로 모든 항목의 분류를 맞춤
+function applyCats() {   // 원래 분류 + 내 규칙으로 모든 항목의 분류를 맞춤
   const U = catUser();
   ITEM_TREE = U.tree && Object.keys(U.tree).length ? U.tree : CFG_TREE;
-  const itemCol = {...CFG_COLORS1, ...(U.colors1 || {})}, vend = AXIS === "vendor";
-  TREE = vend ? CFG_VTREE : ITEM_TREE; COLORS1 = vend ? CFG_VCOLORS1 : itemCol; MID2L1 = {};
+  TREE = ITEM_TREE; COLORS1 = {...CFG_COLORS1, ...(U.colors1 || {})}; MID2L1 = {};
   Object.entries(TREE).forEach(([k, mids]) => mids.forEach(m => MID2L1[m] = k));
   const rules = (U.rules || []).filter(x => x.kw && x.cat);
   ROWS.forEach(r => r.items.forEach(it => {
-    if (it._c0 === undefined) { it._c0 = it.category; it._s0 = it.c3; it._t = r.store + " " + it.name; it._v = r.vt || "기타"; it._vs = normStore(r.store); }
-    it._ci = it._c0; it._ci3 = it._s0;                              // 소비항목 기준 분류 (통계 제외 규칙은 항상 이것을 씀)
+    if (it._c0 === undefined) { it._c0 = it.category; it._s0 = it.c3; it._t = r.store + " " + it.name; }
+    it._ci = it._c0; it._ci3 = it._s0;                              // 분류 (통계 제외 규칙도 이것을 씀)
     for (const ru of rules) if (it._t.includes(ru.kw)) { it._ci = ru.cat; it._ci3 = ru.c3 || "기타"; break; }
-    it.category = vend ? it._v : it._ci; it.c3 = vend ? it._vs : it._ci3;
+    it.category = it._ci; it.c3 = it._ci3;
   }));
   CATS = Object.keys(catSums(ROWS)); clearXs();
 }
@@ -719,7 +716,6 @@ const closeTree = () => { $("treeBack").hidden = true; };
 document.addEventListener("click", e => { if (e.target.id === "treeOpen") openTree(); else if (e.target.id === "treeBack" || e.target.id === "treeX") closeTree(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("budBack").hidden) { BD = null; $("budBack").hidden = true; return; } if (e.key === "Escape" && !$("treeBack").hidden) { closeTree(); return; } if (e.key === "Escape" && !$("catBack").hidden) closeCatEditor(false); });
 
-const normStore = n => (n || "").replace(/\s*\((취소)\)\s*$/, "").replace(/[_ ]?\d{1,2}월.*$/, "").replace(/\s*\d{4}건.*$/, "").replace(/\s+/g, " ").trim() || n;
 
 // ---------- 대분류 > 중분류 > 소분류 ----------
 let TREE = {}, COLORS1 = {}, MID2L1 = {};
@@ -733,11 +729,11 @@ function sumsAt(rows, path) {                                  // amount per lab
   return o;
 }
 const colorAt = (name, d, path) => d === 0 ? (COLORS1[name] || "#8a8f98") : d === 1 ? color(name) : color(path[1]);
-const budgetAt = (m, d, name) => AXIS === "vendor" ? 0 : d === 0 ? sum((TREE[name] || []).map(c => getBudget(m, c))) : d === 1 ? getBudget(m, name) : 0;
-const LVN = ["대분류", "중분류", "소분류"], LVNV = ["구매처 분류", "구매처 종류", "가게"];
+const budgetAt = (m, d, name) => d === 0 ? sum((TREE[name] || []).map(c => getBudget(m, c))) : d === 1 ? getBudget(m, name) : 0;
+const LVN = ["대분류", "중분류", "소분류"];
 const stepsHtml = (path, attr) => `<div class="steps">${[0, 1, 2].map(i => {
   const done = i < path.length, cur = i === path.length, name = done ? path[i] : cur ? "고르기" : "–";
-  return `${i ? '<span class="arr">›</span>' : ""}<button class="step ${done ? "done" : cur ? "cur" : ""}" type="button" ${done ? `${attr}="${i}"` : "disabled"}><small>${(AXIS === "vendor" ? LVNV : LVN)[i]}</small>${esc(name)}</button>`; }).join("")}</div>`;
+  return `${i ? '<span class="arr">›</span>' : ""}<button class="step ${done ? "done" : cur ? "cur" : ""}" type="button" ${done ? `${attr}="${i}"` : "disabled"}><small>${LVN[i]}</small>${esc(name)}</button>`; }).join("")}</div>`;
 
 // ---------- helpers ----------
 const hashColor = c => { let h = 0; for (const ch of c) h = (h * 31 + ch.charCodeAt(0)) % 360; return `hsl(${h} 55% 48%)`; };
@@ -814,7 +810,7 @@ function renderSummary() {
   const path = state.dpath.slice(0, 2), d = path.length, by = sumsAt(rows, path);
   const list = Object.entries(by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const pos = sum(list.map(x => x[1])) || 1;
-  html += `<div class="card"><h2><span>${AXIS === "vendor" ? "구매처" : "카테고리"} ${Q("cats")}${CAN_UP && AXIS === "item" ? ` <button class="ign" type="button" data-catedit="1" style="margin-left:6px">편집</button>` : ""}</span><em>눌러서 ${d < 2 ? "안으로 들어가요" : "내역을 봐요"}</em></h2>${stepsHtml(path, "data-up")}<div class="donut-wrap">${donut(by, pos, d, path)}</div>` +
+  html += `<div class="card"><h2><span>카테고리 ${Q("cats")}${CAN_UP ? ` <button class="ign" type="button" data-catedit="1" style="margin-left:6px">편집</button>` : ""}</span><em>눌러서 ${d < 2 ? "안으로 들어가요" : "내역을 봐요"}</em></h2>${stepsHtml(path, "data-up")}<div class="donut-wrap">${donut(by, pos, d, path)}</div>` +
     list.map(([c, v]) => { const b = real && pref("s_catbudget") ? budgetAt(m, d, c) : 0, over = b > 0 && v > b, col = colorAt(c, d, path);
       return `<button class="cat" data-dn="${esc(c)}"><div class="cat-top"><span class="dot" style="background:${col}"></span><span class="cat-name">${esc(c)}</span>
         <span class="cat-pct num">${Math.round(v / pos * 100)}%</span><span class="cat-amt num">${won(v)}</span><span class="chev">›</span></div>
@@ -861,7 +857,7 @@ function buildListControls() {
     (nx ? `<button class="chip sm ${state.xs ? "on" : ""}" data-x="1">통계 제외만 ${nx}</button>` : "") +
     (srcs.length > 1 ? srcs.map(s => `<button class="chip sm ${state.srcs.has(s) ? "on" : ""}" data-s="${esc(s)}">${esc(s)}</button>`).join("") : "");
 }
-const stTag = r => r.st === "confirmed" ? '<span class="stg cf">확정완료</span>' : r.st === "verified" ? '<span class="stg vf">검증완료</span>'
+const stTag = r => r.st === "manual" ? '<span class="stg vf">직접 입력</span>' : r.st === "confirmed" ? '<span class="stg cf">확정완료</span>' : r.st === "verified" ? '<span class="stg vf">검증완료</span>'
   : (r.st === "unverified" || r.ok === false) ? '<span class="unv">검증 안 됨</span>' : "";
 const gapTag = r => r.gap === "mismatch" ? '<span class="stg gp">카드 내역과 불일치</span>' : r.gap === "waiting" ? '<span class="stg wt">명세서 대기</span>' : "";
 function rowHtml(r, a, showDate, opt) {
@@ -904,7 +900,7 @@ function renderChk() {
   const nU = A.filter(isUnv).length, nM = A.filter(isMis).length, nW = A.filter(isWait).length, nN = A.filter(needs).length, totalNeed = ROWS.filter(needs).length;
   const pick = {all: needs, unv: isUnv, mis: isMis, wait: isWait}[state.ck] || needs;
   const rows = A.filter(pick).sort((a, b) => b.date.localeCompare(a.date));
-  const rc = A.filter(r => r.st), cnt = k => rc.filter(r => r.st === k && (k !== "unverified" || isUnv(r))).length;
+  const rc = A.filter(r => r.st && r.st !== "manual"), cnt = k => rc.filter(r => r.st === k && (k !== "unverified" || isUnv(r))).length;
   let html = (rc.length && pref("s_status") ? `<div class="card"><h2><span>영수증·주문내역 현황 ${Q("status")}</span><em class="num">${rc.length}건</em></h2><div class="statcard"><div><b class="num" style="color:var(--accent)">${cnt("confirmed")}</b><span>확정완료</span></div><div><b class="num">${cnt("verified")}</b><span>검증완료</span></div><div><b class="num" style="color:var(--warn)">${cnt("unverified")}</b><span>검증 안 됨</span></div></div></div>` : "") + `<div class="card"><h2><span>확인이 필요한 항목 ${Q("chk")}</span><em class="num">${m === "전체" ? "전체 기간" : m}</em></h2>
     <div class="num"><span style="font-size:28px;font-weight:700;letter-spacing:-.02em">${rows.length}건</span> <span class="sub">· ${won(sum(rows.map(r => r.amount)))}</span></div>
     <div class="chips" style="margin-top:10px"><button class="chip ${state.ck === "all" ? "on" : ""}" data-ck="all" type="button">전체 ${nN}</button><button class="chip ${state.ck === "unv" ? "on" : ""}" data-ck="unv" type="button">검증 안 됨 ${nU}</button><button class="chip ${state.ck === "mis" ? "on" : ""}" data-ck="mis" type="button">카드 내역과 불일치 ${nM}</button><button class="chip ${state.ck === "wait" ? "on" : ""}" data-ck="wait" type="button">명세서 대기 ${nW}</button></div></div>`;
@@ -1003,7 +999,12 @@ function buildPhoto() {
     <div class="card"><h2><span>맥에서 읽기 ${Q("read")}</span><em><span class="pill" id="pRunner"></span></em></h2>
       <div id="pPending"></div>
       <div class="btns"><button class="btn pri" id="pRead" type="button" disabled>맥에서 읽기</button></div>
-      <div id="pJob"></div></div>`;
+      <div id="pJob"></div></div>
+    <div class="card"><h2><span>직접 입력</span></h2>
+      <button class="btn" id="mNew" type="button" style="width:100%">+ 새 항목 직접 입력</button>
+      <div id="mForm"></div><div class="pmsg" id="mMsg"></div><div id="mList"></div></div>`;
+  $("mNew").onclick = () => openManual({});
+  $("mList").onclick = onManualList;
   const addFiles = (e, kind) => {
     const ok = f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|xlsx)$/i.test(f.name);
     [...e.target.files].filter(ok).forEach(f => P.files.push({file: f, kind, url: /\.xlsx$/i.test(f.name) ? "" : URL.createObjectURL(f), state: ""}));
@@ -1083,7 +1084,78 @@ async function requestRead() {
   refreshStatus();
 }
 function stopPoll() { if (P.timer) { clearInterval(P.timer); P.timer = null; } }
-function openPhoto() { buildPhoto(); paintThumbs(); refreshStatus(); }
+function openPhoto() { buildPhoto(); paintThumbs(); refreshStatus(); paintManual(); refreshPending(); }
+
+// ---------- 직접 입력: 폰에서 입력 → 서버에 잠깐 보관 → 맥이 가져가 가계부에 반영 ----------
+const M = {todo: [], pend: [], timer: null, seed: null, more: false};
+const mErr = r => r.code === "PGRST202" ? "서버에 직접 입력 설정이 아직 안 돼 있어요 (manual.sql 실행 필요)." : r.error === "bad_input" ? "날짜·가맹점(40자 이내)·금액을 확인해 주세요." : pErr(r);
+function mMsg(t, bad) { const m = $("mMsg"); if (m) { m.textContent = t || ""; m.className = "pmsg" + (bad ? " bad" : ""); } }
+function openManual(seed) {   // seed: what the Mac could read; empty fields are marked "못 읽음"
+  M.seed = seed; mMsg("");
+  const miss = k => seed.from && !seed[k] ? "miss" : "", tag = k => miss(k) ? " · 못 읽음, 입력해 주세요" : "";
+  const cats = Object.entries(TREE).map(([big, mids]) => `<optgroup label="${esc(big)}">${mids.map(c => `<option ${c === seed.cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</optgroup>`).join("");
+  $("mForm").innerHTML = `<form class="mform" id="mf" novalidate>
+    ${seed.from ? `<div class="sub">${esc(seed.from)}</div>` : ""}
+    <label class="${miss("date")}"><span>날짜${tag("date")}</span><input type="date" name="date" value="${esc(seed.date || (seed.from ? "" : new Date().toLocaleDateString("sv-SE")))}"></label>
+    <label class="${miss("store")}"><span>가맹점${tag("store")}</span><input name="store" maxlength="40" value="${esc(seed.store || "")}" autocomplete="off"></label>
+    <label class="${miss("amount")}"><span>금액(원)${tag("amount")}</span><input name="amount" inputmode="numeric" value="${esc(String(seed.amount || ""))}" autocomplete="off"></label>
+    <label><span>카테고리</span><select name="cat"><option value="미분류">미분류</option>${cats}</select></label>
+    <div class="btns"><button class="btn" type="button" id="mCancel">취소</button><button class="btn pri" type="submit">저장</button></div></form>`;
+  $("mCancel").onclick = () => { $("mForm").innerHTML = ""; };
+  $("mf").onsubmit = saveManual;
+  $("mForm").scrollIntoView({block: "center"});
+}
+async function sendManual(data) {
+  const c = creds(); const r = await rpc("g_manual_add", {p_name: c.name, p_pin: c.pin, p_data: data});
+  if (!r.ok) mMsg(mErr(r), true);
+  return r.ok;
+}
+async function saveManual(e) {
+  e.preventDefault();
+  const f = e.target.elements, amount = f.amount.value.replace(/[,\s원]/g, ""), store = f.store.value.trim();
+  if (!f.date.value || !store || !/^-?\d{1,9}$/.test(amount)) { mMsg("날짜·가맹점·금액을 모두 입력해 주세요.", true); return; }
+  const btn = e.target.querySelector("[type=submit]"); btn.disabled = true;
+  const ok = await sendManual({op: "add", date: f.date.value, store, amount: +amount, category: f.cat.value, ref: M.seed.ref || ""});
+  btn.disabled = false;
+  if (!ok) return;
+  $("mForm").innerHTML = ""; mMsg("저장했어요. 맥이 가계부에 반영해요 (보통 1분 안)."); refreshPending();
+}
+function paintManual() {
+  if (!$("mList")) return;
+  const busy = new Set(M.pend.flatMap(p => [p.data.ref, p.data.mid]).filter(Boolean));
+  const row = (main, sub, acts) => `<div class="mrow"><span>${main}<small>${sub}</small></span><span class="acts">${acts}</span></div>`;
+  const btn = (label, k, v) => `<button class="ign" type="button" data-${k}="${esc(v)}">${label}</button>`;
+  const todo = M.todo.filter(t => !busy.has(t.file)), unv = ROWS.filter(r => r.ref && !busy.has(r.ref));
+  const typed = ROWS.filter(r => r.mid && !busy.has(r.mid)).sort((a, b) => b.date.localeCompare(a.date));
+  const when = f => { const m = /_(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)/.exec(f); return m ? `${m[2]}/${m[3]} ${m[4]}:${m[5]} 촬영` : ""; };
+  let h = "";
+  if (M.pend.length) h += `<h4>맥 반영 대기 ${M.pend.length}건</h4>` + M.pend.map(p => row(esc(p.data.op === "add" ? p.data.store : p.data.op === "del" ? "삭제 요청" : "목록에서 빼기"), p.data.op === "add" ? `${esc(p.data.date)} · ${won(p.data.amount)}` : "", "")).join("");
+  if (todo.length) h += `<h4>등록 못 한 사진 ${todo.length}건</h4>` + todo.map(t => row(`사진 ${esc(t.photo)}${t.store ? " · " + esc(t.store) : ""}`,
+    [when(t.file), t.date ? "날짜 " + esc(t.date) : "", esc(t.reason)].filter(Boolean).join(" · "), btn("입력", "mtodo", t.file) + btn("빼기", "mskip", t.file))).join("");
+  if (unv.length) h += `<h4>검증 안 됨 ${unv.length}건</h4>` + (M.more ? unv : unv.slice(-5)).slice().reverse().map(r => row(`${esc(r.store)} · ${won(r.amount)}`,
+    `${esc(r.date)} · 사진 ${esc(r.photo)}<br>${esc(r.why)}`, btn("고치기", "mfix", r.ref))).join("") + (unv.length > 5 && !M.more ? btn(`나머지 ${unv.length - 5}건 보기`, "mmore", "1") : "");
+  if (typed.length) h += `<h4>직접 입력한 항목 ${typed.length}건</h4>` + typed.slice(0, 10).map(r => row(`${esc(r.store)} · ${won(r.amount)}`, esc(r.date), btn("삭제", "mdel", r.mid))).join("");
+  $("mList").innerHTML = h;
+}
+async function onManualList(e) {
+  const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+  if (d.mmore) { M.more = true; paintManual(); return; }
+  if (d.mtodo) { const t = M.todo.find(x => x.file === d.mtodo);
+    openManual({ref: t.file, from: `사진 ${t.photo} 에서 읽은 내용`, date: t.date, store: t.store, amount: t.amount}); return; }
+  if (d.mfix) { const r = ROWS.find(x => x.ref === d.mfix), guessed = r.why.includes("촬영일");
+    openManual({ref: r.ref, from: `사진 ${r.photo} 에서 읽은 내용 (${r.why})`, date: guessed ? "" : r.date, store: r.store.includes("미확인") ? "" : r.store, amount: r.amount, cat: r.items[0] && r.items[0].category}); return; }
+  if (d.mskip && confirm("이 사진을 목록에서 뺄까요? 가계부에는 등록되지 않아요.")) { if (await sendManual({op: "skip", ref: d.mskip})) refreshPending(); }
+  if (d.mdel && confirm("직접 입력한 항목을 삭제할까요?")) { if (await sendManual({op: "del", mid: d.mdel})) refreshPending(); }
+}
+async function refreshPending() {
+  const c = creds(); if (!c) return;
+  const r = await rpc("g_manual_pending", {p_name: c.name, p_pin: c.pin});
+  if (!r.ok) { mMsg(mErr(r), true); return; }
+  const had = M.pend.length; M.pend = r.items; paintManual();
+  if (r.items.length && !M.timer && state.tab === "photo") M.timer = setInterval(refreshPending, 10000);
+  if ((!r.items.length || state.tab !== "photo") && M.timer) { clearInterval(M.timer); M.timer = null; }
+  if (had && !r.items.length) load(c.name, c.pin);          // the Mac has taken them over -> reload the ledger
+}
 async function refreshStatus() {
   const c = creds(); if (!c) return;
   const r = await rpc("g_status", {p_name: c.name, p_pin: c.pin});
@@ -1115,139 +1187,8 @@ function paintStatus() {
   $("pJob").innerHTML = h;
 }
 
-// ---------- 유통기한: 이름·사진 올리기 → 맥이 날짜 읽기 → 폰에서 확정 → 맥이 미리알림 등록 ----------
-const X = {built: false, st: null, timer: null, busy: false, files: [], pick: {}, npick: {}};
-const X_PH = "(사진으로 추가)", X_MAX = 4;   // placeholder name set by the server when the name was left empty; max photos per item
-function xShrink(file) {   // JPEG, long side 2000px: small enough that up to 4 photos fit one upload, big enough for OCR
-  return new Promise((resolve, reject) => {
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const sc = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
-      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL("image/jpeg", .8).split(",")[1]);
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("decode")); };
-    img.src = url;
-  });
-}
-const XERR = {not_allowed: "올리기 권한이 없어요.", bad_name: "이름을 1~40자로 입력해 주세요.", bad_size: "사진이 너무 크거나 비어 있어요.",
-  exp_full: "처리 대기 중인 항목이 너무 많아요(30건). 먼저 정리해 주세요.", bad_date: "날짜가 올바르지 않아요.",
-  not_ready: "지금은 확정할 수 없는 상태예요.", busy: "맥이 처리 중이라 지금은 지울 수 없어요.",
-  bad_login: "로그인이 풀렸어요. 다시 로그인해 주세요.", locked: "5번 틀려서 10분간 잠겼어요.", network: "인터넷 연결을 확인해주세요."};
-const xErr = r => r.code === "PGRST202" ? "서버에 유통기한 설정이 아직 안 돼 있어요 (expiry.sql 실행 필요)." : XERR[r.error] || "오류: " + (r.error || r.message || "알 수 없음");
-const ddays = s => Math.round((Date.parse(s + "T00:00:00") - new Date().setHours(0, 0, 0, 0)) / 86400000);
-const xMsg = (t, bad) => { const m = $("xMsg"); if (m) { m.textContent = t || ""; m.className = "pmsg" + (bad ? " bad" : ""); } };
-function xStopPoll() { if (X.timer) { clearInterval(X.timer); X.timer = null; } }
-function buildExp() {
-  if (X.built) return; X.built = true;
-  $("v-exp").innerHTML = `
-    <div class="card"><h2><span>유통기한 추가</span><em><span class="pill" id="xRunner"></span></em></h2>
-      <input id="xFile" type="file" accept="image/*" multiple hidden>
-      <input class="xin" id="xName" placeholder="품목 이름 (비워 두면 사진에서 찾아요)" maxlength="40" autocomplete="off">
-      <div class="xrow2"><select class="xin" id="xKind" aria-label="종류"><option>식품</option><option>쿠폰</option><option>기타</option></select>
-        <button class="btn" id="xPick" type="button">+ 사진</button></div>
-      <div class="sub" id="xPicked" style="margin:6px 0 0"></div>
-      <div class="btns"><button class="btn pri" id="xAdd" type="button">추가</button></div>
-      <div class="pmsg" id="xMsg"></div></div>
-    <div class="card"><h2><span>목록</span><em>3일 전 + 당일 09:00 미리알림</em></h2><div id="xList"></div></div>`;
-  $("xPick").onclick = () => $("xFile").click();
-  $("xFile").onchange = e => {
-    const add = [...e.target.files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic)$/i.test(f.name));
-    X.files = X.files.concat(add).slice(0, X_MAX); e.target.value = ""; xPicked(); };
-  $("xPicked").onclick = e => { const b = e.target.closest("button"); if (b) { X.files.splice(+b.dataset.i, 1); xPicked(); } };
-  $("xAdd").onclick = xUpload;
-  const L = $("xList");
-  L.onclick = async e => {
-    const c = creds(); if (!c) return;
-    const del = e.target.closest("[data-xdel]"), chip = e.target.closest("[data-xc]"), ok = e.target.closest("[data-xok]");
-    if (chip) { X.pick[chip.dataset.xc] = chip.dataset.d; xPaint(true); return; }
-    if (del) {
-      del.disabled = true;
-      const r = await rpc("g_exp_remove", {p_name: c.name, p_pin: c.pin, p_id: del.dataset.xdel});
-      if (!r.ok) toast(xErr(r), 4000); else toast("목록에서 지웠어요 (이미 만든 미리알림은 그대로예요)", 3500);
-      xRefresh(); return;
-    }
-    const nchip = e.target.closest("[data-xn]");
-    if (nchip) { X.npick[nchip.dataset.xn] = nchip.dataset.n; xPaint(true); return; }
-    if (ok) {
-      const id = ok.dataset.xok, inp = L.querySelector(`[data-xdate="${id}"]`), d = inp ? inp.value : "";
-      const ni = L.querySelector(`[data-xname="${id}"]`), nm = ni ? ni.value.trim() : "";
-      if (ni && !nm) { toast("품목 이름을 입력해 주세요.", 3000); return; }
-      if (!d) { toast("날짜를 골라 주세요.", 3000); return; }
-      if (ddays(d) < 0 && !confirm("이미 지난 날짜예요. 그래도 확정할까요?")) return;
-      ok.disabled = true;
-      const r = await rpc("g_exp_confirm", {p_name: c.name, p_pin: c.pin, p_id: id, p_date: d, p_item: nm});
-      if (!r.ok) toast(xErr(r), 4000); else { delete X.pick[id]; delete X.npick[id]; toast("확정했어요. 맥이 알림을 만들어요 (보통 1분 안)", 3500); }
-      xRefresh();
-    }
-  };
-  L.onchange = e => { const i = e.target.closest("[data-xdate]"), n = e.target.closest("[data-xname]");
-    if (i) X.pick[i.dataset.xdate] = i.value; if (n) X.npick[n.dataset.xname] = n.value; };
-}
-function xPicked() {
-  $("xPicked").innerHTML = X.files.length
-    ? X.files.map((f, i) => `사진 ${i + 1}: ${esc(f.name || "선택됨")} <button type="button" class="xdel" data-i="${i}" aria-label="사진 빼기">×</button>`).join("<br>") +
-      (X.files.length < X_MAX ? `<br><span class="hint">앞면(이름)·날짜 면을 따로 찍어 같이 올려도 돼요 (최대 ${X_MAX}장)</span>` : "")
-    : "사진은 여러 장 올릴 수 있어요 (이름이 보이는 면 + 날짜 면). 사진 없이 이름만 추가하면 날짜를 직접 입력해요.";
-}
-async function xUpload() {
-  const c = creds(); if (!c || X.busy) return;
-  const name = $("xName").value.trim();
-  if (!name && !X.files.length) { xMsg("품목 이름을 입력하거나 사진을 골라 주세요.", true); return; }
-  X.busy = true; $("xAdd").disabled = true; xMsg(X.files.length ? "올리는 중…" : "");
-  try {
-    const n = X.files.length;
-    const data = n ? JSON.stringify(await Promise.all(X.files.map(xShrink))) : "";   // all photos of ONE item in one JSON list
-    if (data.length > 9500000) throw new Error("사진 용량이 너무 커요. 장수를 줄여 주세요.");
-    const r = await rpc("g_exp_upload", {p_name: c.name, p_pin: c.pin, p_item: name, p_kind: $("xKind").value, p_data: data});
-    if (!r.ok) throw new Error(xErr(r));
-    $("xName").value = ""; X.files = []; xPicked();
-    xMsg(n ? `사진 ${n}장을 올렸어요. 맥이 읽으면 아래에서 이름·날짜를 확정해 주세요 (보통 1분 안).` : "추가했어요. 아래에서 날짜를 입력해 확정해 주세요.");
-  } catch (e) { xMsg(e.message === "decode" ? "사진을 열 수 없어요 (HEIC 등)" : e.message, true); }
-  X.busy = false; $("xAdd").disabled = false; xRefresh();
-}
-function openExp() { buildExp(); xPicked(); xRefresh(); }
-async function xRefresh() {
-  const c = creds(); if (!c) return;
-  const r = await rpc("g_exp_list", {p_name: c.name, p_pin: c.pin});
-  if (!r.ok) { if ($("xList")) $("xList").innerHTML = `<div class="job err"><b>불러오지 못했어요</b>${esc(xErr(r))}</div>`; xStopPoll(); return; }
-  X.st = r; xPaint();
-  const active = r.items.some(i => i.status === "new" || i.status === "confirmed");
-  if (active && !X.timer && state.tab === "exp") X.timer = setInterval(xRefresh, 4000);
-  if (!active) xStopPoll();
-}
-function xPaint(force) {
-  const r = X.st; if (!r || !$("xList")) return;
-  const age = r.runner_at ? (Date.parse(r.now) - Date.parse(r.runner_at)) / 1000 : null, alive = age !== null && age < 180;
-  $("xRunner").className = "pill " + (alive ? "on" : "off");
-  $("xRunner").innerHTML = `<i></i>${alive ? "맥 연결됨" : "맥 응답 없음"}`;
-  const ae = document.activeElement;
-  if (!force && ae && ae.tagName === "INPUT" && $("xList").contains(ae)) return;   // don't wipe a date being typed
-  $("xList").innerHTML = r.items.length ? r.items.map(xItem).join("") : '<div class="sub" style="padding:4px 0 6px">아직 없어요.</div>';
-}
-function xItem(it) {
-  const del = `<button class="xdel" data-xdel="${it.id}" aria-label="지우기" type="button">×</button>`;
-  const head = right => `<div class="xhead"><span><b>${esc(it.name === X_PH ? "사진으로 추가한 품목" : it.name)}</b> <small>${esc(it.kind)}${it.expiry ? " · " + esc(it.expiry) : ""}</small></span>${right}</div>`;
-  if (it.status === "new") return `<div class="xit">${head(del)}<div class="sub"><span class="spin"></span>맥이 날짜를 읽는 중… (보통 1분 안)</div></div>`;
-  if (it.status === "confirmed") return `<div class="xit">${head("")}<div class="sub"><span class="spin"></span>맥이 미리알림을 만드는 중…</div></div>`;
-  if (it.status === "done") {
-    const n = ddays(it.expiry), lab = n < 0 ? "지남" : n === 0 ? "오늘" : "D-" + n;
-    return `<div class="xit">${head(`<span class="xd ${n < 0 ? "past" : n <= 3 ? "soon" : ""}">${lab}</span>${del}`)}<div class="sub">⏰ ${esc(it.message || "알림 등록됨")}</div></div>`;
-  }
-  const cands = Array.isArray(it.candidates) ? it.candidates : [], val = X.pick[it.id] || (cands[0] && cands[0].date) || "";
-  const chips = cands.map((c, i) => `<button type="button" class="xchip ${c.date === val ? "on" : ""}" data-xc="${it.id}" data-d="${esc(c.date)}">${esc(c.date)}${i === 0 ? " · 추천" : ""}</button>`).join("");
-  const note = it.status === "error" ? `<div class="pmsg bad">${esc(it.message || "알림을 만들지 못했어요")} 날짜를 다시 확정하면 다시 시도해요.</div>`
-    : it.message ? `<div class="pmsg">${esc(it.message)}</div>` : `<div class="sub">날짜를 확인하고 확정해 주세요${cands.length ? " (후보를 눌러 고를 수 있어요)" : ""}</div>`;
-  const nc = Array.isArray(it.name_cands) ? it.name_cands : [];
-  const nval = X.npick[it.id] !== undefined ? X.npick[it.id] : (it.name === X_PH ? (nc[0] ? nc[0].name : "") : it.name);
-  const nchips = nc.map(n => `<button type="button" class="xchip ${n.name === nval ? "on" : ""}" data-xn="${it.id}" data-n="${esc(n.name)}">${esc(n.name)}</button>`).join("");
-  const nameBox = `<label class="hint">품목 이름${nc.length ? " (후보를 눌러 고르거나 직접 고쳐요)" : ""}</label>${nchips ? `<div class="xchips">${nchips}</div>` : ""}<input class="xin" data-xname="${it.id}" maxlength="40" value="${esc(nval)}" placeholder="품목 이름" style="margin-top:4px">`;
-  return `<div class="xit">${head(del)}${note}${nameBox}<label class="hint">만료일</label>${chips ? `<div class="xchips">${chips}</div>` : ""}<div class="xrow2"><input class="xin" type="date" data-xdate="${it.id}" value="${esc(val)}"><button class="btn pri" type="button" data-xok="${it.id}">확정</button></div></div>`;
-}
-
 // ---------- routing / events ----------
+const shortStamp = s => String(s).replace(/^\d{4}-(\d\d)-(\d\d)/, "$1/$2");   // "2026-12-04 22:07" -> "12/04 22:07" (header is narrow)
 const curMonth = () => { const n = new Date(), k = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`; return MONTHS.includes(k) ? k : MONTHS[MONTHS.length - 1]; };
 function renderHeader() {
   $("todayM").hidden = state.month === curMonth();
@@ -1258,26 +1199,17 @@ function renderHeader() {
   $("monthSel").innerHTML = ["전체", ...MONTHS.slice().reverse()].map(m => `<option value="${m}" ${m === state.month ? "selected" : ""}>${m}${un(m) ? " · 확인 " + un(m) : ""}</option>`).join("");
   $("monthSel").value = state.month;
 }
-function setAxis(a) {
-  if (a === AXIS) return; AXIS = a; store("g-axis", a);
-  state.dpath = []; state.tpath = []; state.f = []; state.tcat = "전체"; state.q = "";
-  applyCats(); show(state.tab, true);
-}
-function paintAxis() { document.querySelectorAll("#axisBar [data-axis]").forEach(b => b.classList.toggle("on", b.dataset.axis === AXIS)); }
 function show(tab, keep) {
   state.tab = tab; store("g-tab", tab);
-  ["sum", "list", "unv", "trend", "photo", "exp"].forEach(t => $("v-" + t).hidden = t !== tab);
-  $("axisBar").hidden = tab === "unv" || tab === "photo" || tab === "exp"; paintAxis();
+  ["sum", "list", "unv", "trend", "photo"].forEach(t => $("v-" + t).hidden = t !== tab);
   document.querySelectorAll(".tabbar button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
-  $("monthSel").parentNode.parentNode.style.visibility = (tab === "trend" || tab === "photo" || tab === "exp") ? "hidden" : "visible";
-  $("todayM").style.visibility = (tab === "trend" || tab === "photo" || tab === "exp") ? "hidden" : "visible";
-  $("gearTop").style.visibility = tab === "exp" ? "hidden" : "visible";
+  $("monthSel").parentNode.parentNode.style.visibility = (tab === "trend" || tab === "photo") ? "hidden" : "visible";
+  $("todayM").style.visibility = (tab === "trend" || tab === "photo") ? "hidden" : "visible";
   if (tab === "sum") renderSummary();
   if (tab === "list") { buildListControls(); paintList(); }
   if (tab === "unv") renderChk();
   if (tab === "trend") renderTrend();
   if (tab === "photo") openPhoto(); else stopPoll();
-  if (tab === "exp") openExp(); else xStopPoll();
   if (!keep) window.scrollTo(0, 0);
 }
 function setMonth(m) { state.unv = false; state.month = m; store("g-month", m); state.limit = +pref("l_limit"); renderHeader(); show(state.tab); }
@@ -1358,7 +1290,7 @@ function openSettings(tab) {
   setTab = tab; const sc = SCHEMA[tab]; $("setT").textContent = sc.t;
   let h = sc.g.map(([title, items]) => `<h4>${esc(title)}</h4>` + items.map(ctl).join("")).join("");
   if (tab === "sum" && CAN_UP) h += `<h4>예산</h4><div class="srow"><span>예산 직접 입력<small>카테고리별 월 예산을 직접 정해요 (모두에게 적용)</small></span><button class="btn" type="button" data-budedit="1">열기</button></div>`;
-  if (tab === "sum" && CAN_UP && AXIS === "item") h += `<h4>카테고리</h4><div class="srow"><span>카테고리 편집<small>대분류 묶음, 분류 규칙, 정리할 항목 (모두에게 적용)</small></span><button class="btn" type="button" data-catedit="1">열기</button></div>`;
+  if (tab === "sum" && CAN_UP) h += `<h4>카테고리</h4><div class="srow"><span>카테고리 편집<small>대분류 묶음, 분류 규칙, 정리할 항목 (모두에게 적용)</small></span><button class="btn" type="button" data-catedit="1">열기</button></div>`;
   if (tab === "sum") { XS_EDIT = JSON.parse(JSON.stringify(xsRules())); h += `<h4>통계에서 뺄 항목 (모두에게 적용)</h4><div id="xsEd"></div>`; }
   h += `<h4>${COMMON[0]}</h4>` + COMMON[1].map(ctl).join("");
   $("setBody").innerHTML = h; $("setBack").hidden = false; if (tab === "sum") renderXsEditor();
@@ -1392,7 +1324,6 @@ async function saveXs() {
   clearXs(); show(state.tab, true); renderXsEditor();
 }
 document.addEventListener("click", e => {
-  const ax = e.target.closest("[data-axis]"); if (ax) { setAxis(ax.dataset.axis); return; }
   if (e.target.closest("#gearTop")) { openSettings({sum: "sum", list: "list", unv: "chk", trend: "trend", photo: "photo"}[state.tab] || "sum"); return; }
   if (e.target.id === "setBack" || e.target.id === "setX") { closeSettings(); return; }
   const x = e.target.closest("#xsEd [data-x]"); if (!x) return;
@@ -1420,7 +1351,7 @@ document.addEventListener("touchstart", e => {
         skip: !!e.target.closest(".chips,.bars,.scroll,table,input,select,textarea,.days,details[open],.thumbs") || t.clientX < 24 || t.clientX > window.innerWidth - 24};   // scrollable strips and the screen edge (browser back) keep their own swipe
 }, {passive: true});
 document.addEventListener("touchend", e => {
-  if (!sw) return; const g = sw; sw = null; if (g.skip || state.tab === "photo" || state.tab === "exp" || !pref("g_swipe")) return;
+  if (!sw) return; const g = sw; sw = null; if (g.skip || state.tab === "photo" || !pref("g_swipe")) return;
   const t = e.changedTouches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
   if (Math.abs(dx) < 70 || Math.abs(dx) < 1.6 * Math.abs(dy) || Date.now() - g.t > 700) return;
   swipeMonth(dx < 0 ? 1 : -1);                                       // finger to the left = next month, to the right = previous month
@@ -1447,14 +1378,14 @@ function view(v) { $("loginView").hidden = v !== "login"; $("loadView").hidden =
 function showLogin(msg) { view("login"); $("loginMsg").textContent = msg || ""; $("loginMsg").className = "msg" + (msg ? " bad" : ""); }
 function applyData(r) {
   COLORS = (r.config && r.config.colors) || {};
-  if (!applyData.axisInit) { applyData.axisInit = true; AXIS = fetchStore("g-axis") === "vendor" ? "vendor" : "item"; }
   SPREFS = r.prefs || {}; XS_DEFAULT = (r.config && r.config.xs_default) || [];
   if (!applyData.once) { applyData.once = true; state.sort = pref("l_sort"); state.limit = +pref("l_limit"); }
-  CFG_ALIAS = (r.config && r.config.alias) || {}; CFG_VTREE = (r.config && r.config.vtree) || {}; CFG_VCOLORS1 = (r.config && r.config.vcolors1) || {}; CFG_VER = (r.config && r.config.tree_ver) || 1;
+  CFG_ALIAS = (r.config && r.config.alias) || {}; CFG_VER = (r.config && r.config.tree_ver) || 1;
   CFG_TREE = (r.config && r.config.tree) || {}; CFG_COLORS1 = (r.config && r.config.colors1) || {};
   BUDGET = (r.config && r.config.budget) || BUDGET;
+  M.todo = (r.config && r.config.todo) || [];
   COVER = (r.config && r.config.cover) || "";
-  $("updated").textContent = r.config && r.config.updated ? "갱신 " + r.config.updated : "";
+  $("updated").textContent = r.config && r.config.updated ? "갱신 " + shortStamp(r.config.updated) : "";
   ROWS = Object.keys(r.months || {}).sort().flatMap(k => r.months[k]);
   if (!ROWS.length) { view("load"); $("loadView").textContent = "아직 올라온 가계부 데이터가 없어요."; return; }
   MONTHS = [...new Set(ROWS.map(x => x.date.slice(0, 7)))].sort();
@@ -1463,10 +1394,10 @@ function applyData(r) {
   if (!state.month) state.month = (sm && (sm === "전체" || MONTHS.includes(sm))) ? sm : MONTHS[MONTHS.length - 1];
   CAN_UP = !!r.can_upload;
   IGN = new Map((r.ignored || []).map(x => [x.key, x.label]));
-  $("photoTab").hidden = !CAN_UP; $("expTab").hidden = !CAN_UP;
+  $("photoTab").hidden = !CAN_UP;
   if (st === "gap") st = "unv";
-  if (st && ["sum", "list", "unv", "trend"].concat(CAN_UP ? ["photo", "exp"] : []).includes(st) && !renderTrend.started) state.tab = st;
-  if ((state.tab === "photo" || state.tab === "exp") && !CAN_UP) state.tab = "sum";
+  if (st && ["sum", "list", "unv", "trend"].concat(CAN_UP ? ["photo"] : []).includes(st) && !renderTrend.started) state.tab = st;
+  if (state.tab === "photo" && !CAN_UP) state.tab = "sum";
   renderTrend.started = true;
   updateUnvBadge(); updateGapBadge();
   view("app"); renderHeader(); show(state.tab);
