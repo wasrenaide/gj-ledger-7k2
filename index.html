@@ -317,6 +317,7 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .ignbox summary{cursor:pointer;padding:10px 0;font-size:13px;color:var(--sub)}
 .ig-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
 .ig-item span{min-width:0;overflow-wrap:anywhere}
+#newVer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:69;border:0;border-radius:999px;background:var(--accent);color:var(--bg);font-weight:700;padding:11px 18px;white-space:nowrap;box-shadow:var(--shadow)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:70;max-width:min(92vw,420px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 .thumb.doc{display:flex;align-items:center;justify-content:center;background:var(--accent-soft)}
 .docin{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;text-align:center;font-size:10px;color:var(--text);overflow-wrap:anywhere}
@@ -390,6 +391,7 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 <div id="treeBack" hidden><div id="treeBox" role="dialog" aria-modal="true" aria-labelledby="treeT"><div class="set-hd"><button id="treeX" type="button">닫기</button><b id="treeT">카테고리 트리</b><span style="width:56px"></span></div><div id="treeBody"></div></div></div>
 
 <div id="toast" role="status" hidden></div>
+<button id="newVer" type="button" hidden></button>
 
 <div id="loadView" class="empty" hidden>불러오는 중…</div>
 
@@ -423,7 +425,7 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
     </section>
     <section id="v-trend" hidden></section>
     <section id="v-photo" hidden></section>
-    <div class="foot"><button id="logout" type="button">로그아웃</button></div>
+    <div class="foot"><button id="logout" type="button">로그아웃</button><div class="sub" id="ver"></div></div>
   </main>
 
   <nav class="tabbar"><div class="tabbar-in">
@@ -1489,6 +1491,23 @@ $("loginForm").onsubmit = e => { e.preventDefault(); const n = $("inName").value
   if (!n || !p) { $("loginMsg").textContent = "이름과 PIN을 입력해주세요."; $("loginMsg").className = "msg bad"; return; } load(n, p, true); };
 $("logout").onclick = () => { store(SK, undefined); ROWS = []; $("inPin").value = ""; showLogin(""); };
 document.addEventListener("visibilitychange", () => { const s = fetchStore(SK); if (document.visibilityState === "visible" && s && !$("appView").hidden) load(s.name, s.pin); });
+// ---------- 버전: scripts/release.py 가 올릴 때마다 바꿈 ----------
+const APP_VERSION = "2026-12-04.5";
+$("ver").textContent = "버전 " + APP_VERSION;
+const goVersion = v => location.replace(location.pathname + "?v=" + encodeURIComponent(v));   // a new address skips the phone's stored copy
+async function checkVersion(atStart) {
+  try {
+    const html = await (await fetch(location.pathname + "?t=" + Date.now(), {cache: "no-store"})).text();
+    const m = /const APP_VERSION = "([\w.-]+)";/.exec(html);
+    if (!m || m[1] === APP_VERSION) { $("newVer").hidden = true; return; }
+    if (atStart && sessionStorage.getItem("g-reloaded") !== m[1]) { sessionStorage.setItem("g-reloaded", m[1]); goVersion(m[1]); return; }
+    $("newVer").textContent = "새 버전 " + m[1] + " · 눌러서 적용";
+    $("newVer").onclick = () => goVersion(m[1]); $("newVer").hidden = false;      // while in use: ask, never reload by itself
+  } catch (e) { /* offline: keep what we have */ }
+}
+checkVersion(true);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersion(false); });
+
 const saved = fetchStore(SK);
 if (saved) load(saved.name, saved.pin); else showLogin("");
 </script>
