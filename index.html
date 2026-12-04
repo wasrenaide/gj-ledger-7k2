@@ -883,10 +883,10 @@ function buildListControls() {
   $("catChips").innerHTML = chipRow(0); $("catChips2").innerHTML = chipRow(1); $("catChips3").innerHTML = chipRow(2);
   const srcs = [...new Set(rows.map(r => r.src))].sort(), nx = rows.filter(r => xsOf(r)).length;
   const open = CAN_UP ? [...new Set(dupGroups(ROWS).values())] : [], nd = open.filter(g => verdict(g).merge !== false).length;   // merge candidates, all months
-  if (!open.length) state.dupOnly = false;
-  const nm = CAN_UP ? M.deleted.filter(d => d.keep).length : 0;
+  const nm = CAN_UP ? mergedList().length : 0;
+  if (!open.length && !nm) state.dupOnly = false;
   if (!nm) state.merged = false;
-  $("srcChips").innerHTML = (open.length ? `<button class="chip sm dupchip ${state.dupOnly ? "on" : ""}" data-m="1">합칠 내역만 ${nd}</button>` : "") + (nm ? `<button class="chip sm ${state.merged ? "on" : ""}" data-g="1">합친 내역 ${nm}</button>` : "") + (nx ? `<button class="chip sm ${state.xs ? "on" : ""}" data-x="1">통계 제외만 ${nx}</button>` : "") +
+  $("srcChips").innerHTML = (open.length || nm ? `<button class="chip sm dupchip ${state.dupOnly ? "on" : ""}" data-m="1">합칠 내역만 ${nd + nm}</button>` : "") + (nm ? `<button class="chip sm ${state.merged ? "on" : ""}" data-g="1">합친 내역 ${nm}</button>` : "") + (nx ? `<button class="chip sm ${state.xs ? "on" : ""}" data-x="1">통계 제외만 ${nx}</button>` : "") +
     (srcs.length > 1 ? srcs.map(s => `<button class="chip sm ${state.srcs.has(s) ? "on" : ""}" data-s="${esc(s)}">${esc(s)}</button>`).join("") : "");
 }
 const stTag = r => r.st === "manual" ? `<span class="stg vf">${r.edited ? "수정함" : "직접 입력"}</span>` : r.st === "confirmed" ? '<span class="stg cf">확정완료</span>' : r.st === "verified" ? '<span class="stg vf">검증완료</span>'
@@ -986,14 +986,18 @@ function openDup(g) {
     closeManual(); updateUnvBadge(); show(state.tab, true);
   };
 }
-function paintMerged() {   // every merge so far (all months), each can be undone
-  const list = M.deleted.filter(d => d.keep).sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount);
-  $("listInfo").innerHTML = `<span>전체 기간 · <b style="color:var(--text)">합친 ${list.length}건</b></span>`;
-  $("listBody").innerHTML = list.map(d => {
+const mergedList = () => M.deleted.filter(d => d.keep).sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount);
+function mergedCards(list) {   // each merge can be undone
+  return list.map(d => {
     const differ = d.lost_time && d.kept_time && d.lost_time !== d.kept_time, at = t => t ? " " + esc(t) : "";
     return `<div class="card mg"><div class="mghd"><b class="num">${d.date.slice(2).replace(/-/g, ".")} · ${won(d.amount)}</b>${d.id ? `<button class="ign" type="button" data-restore="${esc(d.id)}">풀기</button>` : '<span class="sub">반영 중</span>'}</div>
       <div>지운 줄: ${esc(d.store)}<b class="num">${at(d.lost_time)}</b></div><div class="sub">남긴 줄: ${esc(d.kept_store || "")}${at(d.kept_time)}</div>
       ${differ ? '<div class="mgwarn">결제 시각이 달라요 · 따로 결제라면 풀어 주세요</div>' : ""}</div>`; }).join("");
+}
+function paintMerged() {   // every merge so far (all months)
+  const list = mergedList();
+  $("listInfo").innerHTML = `<span>전체 기간 · <b style="color:var(--text)">합친 ${list.length}건</b></span>`;
+  $("listBody").innerHTML = mergedCards(list);
 }
 function paintList() {
   $("qClear").hidden = !state.q;
@@ -1010,7 +1014,7 @@ function paintList() {
   }
   const nxs = rows.filter(r => xsOf(r)).length, total = sum(rows.filter(r => !xsOf(r)).map(rowAmt));
   $("listInfo").innerHTML = `<span class="num">${rows.length}건 · <b style="color:var(--text)">${won(total)}</b>${nxs ? ` <span class="sub">(통계 제외 ${nxs}건은 합계에 안 넣었어요)</span>` : ""}</span>`;
-  if (state.dupOnly) $("listInfo").innerHTML = `<span>전체 기간 · <b style="color:var(--text)">${new Set(rows.map(r => dupGroups(ROWS).get(r))).size}묶음</b></span>`;
+  if (state.dupOnly) $("listInfo").innerHTML = `<span>전체 기간 · <b style="color:var(--text)">${new Set(rows.map(r => dupGroups(ROWS).get(r))).size}묶음</b>${mergedList().length ? ` · 이미 합친 ${mergedList().length}건` : ""}</span>`;
   if (state.sort === "amount") rows = rows.slice().sort((a, b) => rowAmt(b) - rowAmt(a)); else rows = rows.slice().sort((a, b) => b.date.localeCompare(a.date));
   const groups = CAN_UP ? dupGroups(rows) : new Map();
   if (groups.size) { const done = new Set(); rows = rows.flatMap(r => done.has(r) ? [] : (groups.get(r) || [r]).map(x => (done.add(x), x))); }   // put each pair together
@@ -1026,11 +1030,11 @@ function paintList() {
     html += rowHtml(r, rowAmt(r), state.sort === "amount", {del: true, edit: true});
     if (g && g[g.length - 1] === r) html += "</div>";
   });
-  if (state.dupOnly) html = (html || `<div class="empty">합칠 만한 내역이 없어요</div>`) + (others ? `<button class="more" id="dupAllBtn">${state.dupAll ? "따로 결제로 보이는 묶음 숨기기" : `따로 결제로 보이는 ${others}묶음도 보기`}</button>` : "");
+  if (state.dupOnly) html = (html || (mergedList().length ? "" : `<div class="empty">합칠 만한 내역이 없어요</div>`)) + (mergedList().length ? `<div class="day"><span>이미 합친 ${mergedList().length}건 · 다시 보고 풀 수 있어요</span></div>` + mergedCards(mergedList()) : "") + (others ? `<button class="more" id="dupAllBtn">${state.dupAll ? "따로 결제로 보이는 묶음 숨기기" : `따로 결제로 보이는 ${others}묶음도 보기`}</button>` : "");
   if (rows.length > shown.length) html += `<button class="more" id="moreBtn">${rows.length - shown.length}건 더 보기</button>`;
   const act = [state.f.length ? state.f.join(" › ") : "", state.xs ? "통계 제외만" : "", srcs.size ? [...srcs].join(", ") : "", ql ? `"${q.trim()}"` : ""].filter(Boolean);
   $("listBody").innerHTML = html || `<div class="empty">${state.month === "전체" ? "" : esc(state.month) + "에는 "}조건에 맞는 내역이 없어요${act.length ? `<br><span class="sub">적용 중: ${esc(act.join(" · "))}</span><br><button class="btn" id="resetF" type="button" style="margin-top:12px">필터 모두 해제</button>` : ""}</div>`;
-  $("listBody").insertAdjacentHTML("beforeend", deletedBox());
+  $("listBody").insertAdjacentHTML("beforeend", state.dupOnly ? "" : deletedBox());
   $("qClear").hidden = !state.q;
 }
 
@@ -1629,7 +1633,7 @@ $("loginForm").onsubmit = e => { e.preventDefault(); const n = $("inName").value
 $("logout").onclick = () => { store(SK, undefined); ROWS = []; $("inPin").value = ""; showLogin(""); };
 document.addEventListener("visibilitychange", () => { const s = fetchStore(SK); if (document.visibilityState === "visible" && s && !$("appView").hidden) load(s.name, s.pin); });
 // ---------- 버전: scripts/release.py 가 올릴 때마다 바꿈 ----------
-const APP_VERSION = "2026-12-05.5";
+const APP_VERSION = "2026-12-05.6";
 $("ver").textContent = "버전 " + APP_VERSION;
 const goVersion = v => location.replace(location.pathname + "?v=" + encodeURIComponent(v));   // a new address skips the phone's stored copy
 async function checkVersion(atStart) {
