@@ -304,6 +304,11 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .pickrow .help{width:34px;height:34px;margin-left:0;font-size:15px}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #pMenu .pickrow{margin-top:6px}#pMenu .btn{padding:7px 14px;font-size:14px}#pMenu .help{width:30px;height:30px}
+.until{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:13px}
+.until small{display:block;font-size:11px;color:var(--sub)}
+.until input{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:6px 10px;font-size:16px;flex:none;width:170px}
+.until>span{min-width:0}
+#pLast{margin-top:8px}#pLast b{color:var(--text)}#pLast:empty{display:none}
 .thumbs:empty{margin:0}.btns:has(>#pUp[hidden]),.pmsg:empty,#pJob:empty{display:none}
 .mini{padding:10px 16px}.mini-hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub)}
 .mini .pmsg:empty{display:none}
@@ -1021,7 +1026,7 @@ function renderTrend() {
 
 // ---------- 사진: 올리기 + 맥에서 읽기 ----------
 let CAN_UP = false;
-const P = {files: [], built: false, st: null, timer: null, busy: false, lastStatus: null};
+const P = {until: {}, edited: {}, files: [], built: false, st: null, timer: null, busy: false, lastStatus: null};
 const PERR = {not_allowed: "사진 올리기 권한이 없어요.", bad_size: "사진이 너무 크거나 비어 있어요.", bad_type: "JPEG/PNG 사진만 올릴 수 있어요.",
   inbox_full: "서버에 대기 중인 사진이 너무 많아요(150장). 먼저 맥에서 읽어 주세요.", busy: "맥이 작업 중이에요. 끝난 뒤에 다시 해주세요.",
   nothing: "읽을 사진이 없어요.", bad_login: "로그인이 풀렸어요. 다시 로그인해 주세요.", locked: "5번 틀려서 10분간 잠겼어요.", network: "인터넷 연결을 확인해주세요."};
@@ -1037,12 +1042,14 @@ function buildPhoto() {
       <input id="pFilesHy" type="file" accept="image/*" multiple hidden>
       <input id="pFilesSx" type="file" accept="image/*,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
       <div class="duo"><button class="btn pri" id="pAdd" type="button" aria-expanded="false">+ 올리기</button><button class="btn pri" id="pRead" type="button" disabled>맥에서 읽기</button></div>
+      <div class="sub num" id="pLast"></div>
       <div id="pMenu" hidden>
         <div class="pickrow"><button class="btn" id="pPick" type="button">영수증·주문내역 사진</button>${Q("receipt")}</div>
         <div class="pickrow"><button class="btn" id="pPickHy" type="button">현대카드 명세서</button>${Q("hyundai")}</div>
         <div class="pickrow"><button class="btn" id="pPickSx" type="button">삼성카드 명세서</button>${Q("samsung")}</div>
       </div>
       <div class="thumbs" id="pThumbs"></div>
+      <div id="pUntil"></div>
       <div class="btns"><button class="btn pri" id="pUp" type="button" hidden>보내기</button></div>
       <div class="pmsg" id="pMsg"></div>
       <div id="pPending"></div>
@@ -1068,6 +1075,7 @@ function buildPhoto() {
   $("pFiles").onchange = e => addFiles(e, "receipt");
   $("pFilesHy").onchange = e => addFiles(e, "hyundai");
   $("pFilesSx").onchange = e => addFiles(e, "samsung");
+  $("pUntil").onchange = e => { const k = e.target.dataset.kind; P.edited[k] = !!e.target.value; P.until[k] = e.target.value; paintThumbs(); };   // emptied -> back to the guess
   $("pThumbs").onclick = e => { const b = e.target.closest("button"); if (!b || P.busy) return; const i = +b.dataset.i; if (P.files[i].url) URL.revokeObjectURL(P.files[i].url); P.files.splice(i, 1); paintThumbs(); };
   $("pUp").onclick = uploadAll;
   $("pRead").onclick = requestRead;
@@ -1076,9 +1084,27 @@ function buildPhoto() {
     if (!r.ok) setMsg(pErr(r), true); refreshStatus(); };
 }
 function setMsg(t, bad) { const m = $("pMsg"); if (m) { m.textContent = t || ""; m.className = "pmsg" + (bad ? " bad" : ""); } }
+const ymd = d => d.toLocaleDateString("sv-SE");
+function guessUntil(files) {   // best guess of the last day inside the chosen statement files
+  const today = ymd(new Date());
+  const guesses = files.map(f => {
+    const x = /samsungcard_(\d{4})(\d\d)\d\d\.xlsx$/i.exec(f.name);    // monthly Excel: usage up to the end of the month before the billing date
+    if (x) return {day: ymd(new Date(+x[1], +x[2] - 1, 0)), why: "전달 말일"};
+    const day = ymd(new Date(f.lastModified || Date.now()));      // captures: the day the picture was taken
+    return {day: day < today ? day : today, why: day < today ? "사진 찍은 날" : "오늘"};
+  });
+  return guesses.sort((a, b) => b.day.localeCompare(a.day))[0];
+}
 function paintThumbs() {
   const KL = {hyundai: "현대카드", samsung: "삼성카드"};
   $("pThumbs").innerHTML = P.files.map((f, i) => `<div class="thumb ${/\.xlsx$/i.test(f.file.name) ? "doc" : ""}">${/\.xlsx$/i.test(f.file.name) ? `<div class="docin"><b>XLSX</b><span>${esc(f.file.name)}</span></div>` : `<img src="${f.url}" alt="">`}${KL[f.kind] ? `<span class="kb">${KL[f.kind]}</span>` : ""}<button data-i="${i}" aria-label="빼기" type="button">×</button>${f.state ? `<div class="st">${esc(f.state)}</div>` : ""}</div>`).join("");
+  $("pUntil").innerHTML = Object.keys(KL).map(k => {     // card statements: up to which day do they reach?
+    const files = P.files.filter(f => f.kind === k).map(f => f.file);
+    if (!files.length) { delete P.until[k]; delete P.edited[k]; return ""; }
+    const g = guessUntil(files);
+    if (!P.edited[k]) P.until[k] = g.day;                   // keep the guess up to date until the user changes it
+    return `<label class="until"><span>${KL[k]} 마지막 날짜<small>${P.edited[k] ? "직접 고름" : `예상: ${g.why}`}</small></span><input type="date" data-kind="${k}" max="${ymd(new Date())}" value="${P.until[k]}"></label>`;
+  }).join("");
   $("pUp").hidden = !P.files.length; $("pUp").disabled = P.busy; $("pUp").textContent = `${P.files.length}장 보내기`;
 }
 function toJpeg(file) {   // shrink (long side 2600px) and re-encode as JPEG so uploads stay small but text stays readable
@@ -1117,9 +1143,10 @@ async function uploadAll() {
       const sx = /\.xlsx$/i.test(f.file.name);      // Excel goes up as it is, captures are shrunk like receipts
       const b64 = sx ? await fileB64(f.file) : await toJpeg(f.file);
       const mime = sx ? XLSX : "image/jpeg", taken = new Date(f.file.lastModified || Date.now()).toISOString();
+      const name = (f.kind !== "receipt" && P.until[f.kind] ? `until-${P.until[f.kind]}__` : "") + (f.file.name || "file");
       const r = f.kind === "receipt"
         ? await rpc("g_upload", {p_name: c.name, p_pin: c.pin, p_filename: f.file.name || "photo.jpg", p_mime: mime, p_data: b64, p_taken: taken})
-        : await rpc("g_upload_file", {p_name: c.name, p_pin: c.pin, p_filename: f.file.name || "file", p_mime: mime, p_data: b64, p_taken: taken, p_kind: f.kind});
+        : await rpc("g_upload_file", {p_name: c.name, p_pin: c.pin, p_filename: name, p_mime: mime, p_data: b64, p_taken: taken, p_kind: f.kind});
       if (!r.ok) throw new Error(pErr(r)); f.state = "완료"; ok++;
     } catch (e) { f.state = "실패"; fails.push(`${f.file.name || "사진"}: ${e.message === "decode" ? "사진을 열 수 없어요 (HEIC 등)" : e.message === "too big" ? "너무 커서 줄일 수 없어요" : e.message}`); }
   }
@@ -1137,7 +1164,12 @@ async function requestRead() {
   refreshStatus();
 }
 function stopPoll() { if (P.timer) { clearInterval(P.timer); P.timer = null; } }
-function openPhoto() { buildPhoto(); paintThumbs(); refreshStatus(); paintManual(); renderChk(); refreshPending(); }
+function paintLast() {   // up to which day each card company's lines are in the ledger, so the next upload starts there
+  const el = $("pLast"); if (!el) return;
+  el.innerHTML = Object.entries(M.cardLast || {}).sort().map(([k, d]) => `${esc(k)} <b>${esc(d.slice(5).replace("-", "/"))}</b>`).join(" · ");
+  if (el.innerHTML) el.innerHTML = "카드 내역 어디까지 — " + el.innerHTML;
+}
+function openPhoto() { buildPhoto(); paintLast(); paintThumbs(); refreshStatus(); paintManual(); renderChk(); refreshPending(); }
 
 // ---------- 직접 입력: 폰에서 입력 → 서버에 잠깐 보관 → 맥이 가져가 가계부에 반영 ----------
 const M = {todo: [], pend: [], timer: null, seed: null, ocr: {}, deleted: []};
@@ -1241,7 +1273,7 @@ function paintStatus() {
   const age = r.runner_at ? (Date.parse(r.now) - Date.parse(r.runner_at)) / 1000 : null, alive = age !== null && age < 180;
   $("pRunner").className = "pill " + (alive ? "on" : "off");
   $("pRunner").innerHTML = `<i></i>${alive ? "맥 연결됨" : age === null ? "맥 응답 없음" : `맥 응답 없음 (${Math.max(1, Math.round(age / 60))}분 전)`}`;
-  $("pPending").innerHTML = r.items.length ? r.items.map(it => `<div class="pend"><span>${it.kind === "hyundai" ? '<span class="tag">현대카드</span> ' : it.kind === "samsung" ? '<span class="tag">삼성카드</span> ' : ""}${esc(it.filename)}<small>${tfmt(it.taken_at || it.created_at)} · ${esc(it.uploader || "")}</small></span><button data-id="${it.id}" aria-label="지우기" type="button">×</button></div>`).join("")
+  $("pPending").innerHTML = r.items.length ? r.items.map(it => `<div class="pend"><span>${it.kind === "hyundai" ? '<span class="tag">현대카드</span> ' : it.kind === "samsung" ? '<span class="tag">삼성카드</span> ' : ""}${esc(it.filename.replace(/^until-\d{4}-(\d\d)-(\d\d)__/, "~$1/$2 · "))}<small>${tfmt(it.taken_at || it.created_at)} · ${esc(it.uploader || "")}</small></span><button data-id="${it.id}" aria-label="지우기" type="button">×</button></div>`).join("")
     : "";
   const j = r.job, active = ["requested", "running"].includes(j.status);
   $("pRead").disabled = active || !r.items.length;
@@ -1457,6 +1489,7 @@ function applyData(r) {
   M.todo = (r.config && r.config.todo) || [];
   M.ocr = (r.config && r.config.ocr) || {}; M.deleted = (r.config && r.config.deleted) || [];
   COVER = (r.config && r.config.cover) || "";
+  M.cardLast = (r.config && r.config.card_last) || {}; paintLast();
   $("updated").textContent = r.config && r.config.updated ? "갱신 " + shortStamp(r.config.updated) : "";
   ROWS = Object.keys(r.months || {}).sort().flatMap(k => r.months[k]);
   if (!ROWS.length) { view("load"); $("loadView").textContent = "아직 올라온 가계부 데이터가 없어요."; return; }
@@ -1504,7 +1537,7 @@ $("loginForm").onsubmit = e => { e.preventDefault(); const n = $("inName").value
 $("logout").onclick = () => { store(SK, undefined); ROWS = []; $("inPin").value = ""; showLogin(""); };
 document.addEventListener("visibilitychange", () => { const s = fetchStore(SK); if (document.visibilityState === "visible" && s && !$("appView").hidden) load(s.name, s.pin); });
 // ---------- 버전: scripts/release.py 가 올릴 때마다 바꿈 ----------
-const APP_VERSION = "2026-12-04.11";
+const APP_VERSION = "2026-12-04.14";
 $("ver").textContent = "버전 " + APP_VERSION;
 const goVersion = v => location.replace(location.pathname + "?v=" + encodeURIComponent(v));   // a new address skips the phone's stored copy
 async function checkVersion(atStart) {
