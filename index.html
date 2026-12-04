@@ -319,14 +319,29 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 #mBack[hidden]{display:none}
 #mBox{background:var(--card);color:var(--text);border-radius:16px;padding:16px;max-width:420px;width:100%;max-height:100%;overflow:auto;overscroll-behavior:contain;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 #mBox .mform{margin-top:0}
+.mform .catlab{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
+.mform .catbtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;cursor:pointer}
+.mform .catbtn span{font-size:12px;color:var(--sub)}
+.mform .catpick{display:none}.mform.picking>*{display:none}.mform.picking>.catpick{display:block}
+.cathd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.cathd button,.catrow button{border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;padding:6px 9px;min-height:34px;cursor:pointer}
+.catrow{display:grid;grid-template-columns:70px 1fr;gap:6px;align-items:start;padding:5px 0;border-top:1px solid var(--line)}
+.catrow>div:first-child{font-size:12px;color:var(--sub);line-height:34px;white-space:nowrap}.catrow .dot{width:7px;height:7px;margin-right:4px}
+.catrow>div:last-child{display:flex;flex-wrap:wrap;gap:5px}
+.catrow button.on{background:var(--text);color:var(--card);border-color:var(--text);font-weight:700}
+.mt .mtbars{gap:3px;margin:0;padding-top:4px;height:190px}.mt .bcol{flex:1 0 22px;min-width:0;cursor:pointer;color:var(--text);font:inherit}
+.mt .bcol .val{position:static;transform:none;font-size:10px;margin-bottom:3px}.mt .bcol .stack{flex:none}
+.mt .bcol .lab{font-size:10px;line-height:1.3;white-space:nowrap}.mt .bcol .lab small{display:block;font-size:9px}
+.mtsum{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px}
 .dup{border:2px solid var(--dc);border-radius:18px;padding:6px 6px 0;margin-bottom:10px;cursor:pointer;animation:dupblink 1.2s ease-in-out infinite}
 .dup.d0{--dc:#e8590c}.dup.d1{--dc:#7048e8}.dup.d2{--dc:#1c7ed6}.dup.d3{--dc:#d6336c}
 .duphd{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--dc);padding:0 6px 6px}.duphd span{flex:none;font-weight:500}
 .dup .row{margin-bottom:6px;border-color:var(--dc)}.dup .delrow{display:none}
 @keyframes dupblink{50%{border-color:transparent;background:color-mix(in srgb,var(--dc) 22%,transparent)}}
 @media (prefers-reduced-motion:reduce){.dup{animation:none}}
-.dupopt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.mform .dupopt input{width:20px;height:20px;min-height:0;flex:none}.mform .dupopt span{font-size:14px;color:var(--text);margin:0;min-width:0;overflow-wrap:anywhere}.dupopt small{display:block;font-size:12px;color:var(--sub)}
+.mv{display:grid;grid-template-columns:38px 1fr 40px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.mv>span{font-size:12px;color:var(--sub)}.mv>div{min-width:0;overflow-wrap:anywhere}.mv small{display:block;font-size:12px;color:var(--sub)}
+.mv button{width:40px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit;cursor:pointer}
 .chip.dupchip{border-color:#e8590c;color:#e8590c}.chip.dupchip.on{background:#e8590c;color:#fff}
 .mg{padding:12px 14px;font-size:14px;margin-bottom:8px}.mghd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}.mgwarn{font-size:12px;color:var(--warn);margin-top:4px}
 #helpBack{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;
@@ -482,7 +497,7 @@ const HELP = {
   samsung: {t: "삼성카드 명세서 (이미지)", b: "삼성카드 앱의 '카드이용내역' 화면을 위에서부터 순서대로 캡처해 올려요. 사진 번호 순서대로 이어서 읽어요.\n\n• 앱 화면에는 합계가 없어서 합계 검산은 못 해요. 대신 거래마다 가맹점·금액·날짜가 모두 읽혔는지, 화면 사이에 빠진 거래가 없는지를 확인해요.\n• 영수증과 날짜·금액이 맞으면 '확정완료'로 바뀌어요. 할인이 있으면 청구 금액(할인 뒤)으로 기록해요.\n• 같은 거래를 다시 올리면 '중복'으로 알려 줘요.\n• 나중에 청구된 명세서 엑셀(.xlsx)을 올리면 같은 거래는 엑셀 기준으로 합쳐져요."},
   read: {t: "맥에서 읽기", b: "올린 파일을 맥이 읽어요. 맥이 켜져 있어야 하고, 꺼져 있으면 켜질 때까지 기다려요.\n\n• 검산에 통과한 영수증은 '검증완료'로 등록돼요.\n• 통과하지 못해도 날짜·금액을 읽었으면 '검증 안 됨' 꼬리표와 사진 번호를 달아 등록돼요.\n• 영수증이 아니거나 금액을 못 읽은 사진은 등록되지 않고 결과에 표시돼요.\n• 카드 명세서는 합계 검산에 통과해야만 반영돼요.\n• 같은 파일이나 영수증은 '중복'으로 알려 주고, 기존 기록이 불완전하면 더 나은 정보로 업데이트해요.\n• 맥에서 오류가 나면 가계부는 바뀌지 않고 이유가 표시돼요."},
   status: {t: "상태 구분", b: "• 확정완료: 카드 내역(명세서)과 날짜·금액을 맞춘 항목이에요.\n• 검증완료: 영수증 자체로만 확인한 항목이에요(합계 검산이나 승인번호). 아직 카드 내역과 맞춰 보지 않았어요.\n• 검증 안 됨: 영수증 자체로도 다 확인하지 못해 꼬리표를 달아 등록한 항목이에요.\n\n카드 명세서 줄 자체는 카드사 기록이라 따로 표시하지 않아요."},
-  cats: {t: "대분류 · 중분류 · 소분류", b: "지출을 큰 묶음부터 차례로 나눠 봐요.\n\n• 대분류: 식비, 주거·고정비, 교통·차량 처럼 큰 묶음\n• 중분류: 대분류 안의 종류 (예: 식비 → 식품, 외식, 카페)\n• 소분류: 더 자세한 구분 (예: 외식 → 배달, 고기·레스토랑)\n\n항목을 누르면 한 단계 안으로 들어가고, 맨 위 '전체 › 식비 › 외식'을 누르면 다시 올라와요. 가장 안쪽에서 누르면 그 내역을 보여줘요."},
+  cats: {t: "대분류 · 중분류 · 소분류", b: "지출을 큰 묶음부터 차례로 나눠 봐요.\n\n• 대분류: 식비, 주거·고정비, 교통·차량 처럼 큰 묶음\n• 중분류: 대분류 안의 종류 (예: 식비 → 식품, 외식, 카페)\n• 소분류: 더 자세한 구분 (예: 외식 → 배달, 고기·레스토랑)\n\n항목을 누르면 한 단계 안으로 들어가고, 맨 위 '전체 › 식비 › 외식'을 누르면 다시 올라와요. 가장 안쪽에서 누르면 그 내역을 보여줘요.\n\n추이 화면에서는 항목을 누르면 월별 그래프 창이 뜨고, 창의 '하위 항목 보기'로 한 단계 안으로 들어가요."},
   xs: {t: "통계에서 뺀 항목", b: "한두 건이 통계를 크게 흔드는 항목은 합계·카테고리·예산·추이에서 빼요. 병원비는 한 건이 50만원 이상이면 뺐어요.\n\n• 내역에는 그대로 보이고 '통계 제외' 표시가 붙어요.\n• 빼는 기준은 Claude에게 말하면 바꿀 수 있어요."},
   chk: {t: "확인이 필요한 항목", b: "영수증이나 쿠팡 주문내역으로 먼저 등록한 항목 중 한 번 더 봐야 하는 것들을 한곳에 모았어요.\n\n• 검증 안 됨: 영수증 자체로도 다 확인하지 못해 꼬리표를 달아 등록한 항목\n• 카드 내역과 불일치: 그 날짜가 이미 올린 카드 내역 범위 안인데 맞는 줄이 없는 항목. 금액을 잘못 읽었거나 다른 카드로 결제했을 수 있어요. 가장 비슷한 카드 내역을 같이 보여줘요.\n• 명세서 대기: 아직 카드 내역이 올라오지 않은 기간이라 맞춰 볼 수 없는 항목 (확인할 일은 아니에요)\n\n• 카드 내역이 들어오면 같은 날짜·금액의 항목은 자동으로 카드 줄(확정완료)로 바뀌어 여기서 사라져요.\n• 확인할 필요가 없는 항목은 '무시'를 눌러 목록에서 뺄 수 있어요. 아래 '무시한 항목'에서 되돌릴 수 있어요 (올리기 권한이 있는 사람만)."}
 };
@@ -913,7 +928,8 @@ function replayPending() {       // the ledger was reloaded before the Mac appli
   M.pend.forEach(({data: d}) => {
     const same = (r, k) => r.date === k[0] && r.store === k[1] && r.amount === k[2];
     if (d.op === "add" && d.mid) { const row = ROWS.find(r => r.mid === d.mid) || (d.replace && ROWS.find(r => same(r, d.replace))); if (row) showEdit(row, d); }
-    else if (d.op === "skip" && (d.ref || "").startsWith("merge:")) { const m = JSON.parse(d.ref.slice(6)); const i = ROWS.findIndex(r => m.drop[3] ? r.mid === m.drop[3] : same(r, m.drop)); if (i >= 0) ROWS.splice(i, 1); }
+    else if (d.op === "skip" && (d.ref || "").startsWith("merge:")) { const m = JSON.parse(d.ref.slice(6)); const find = (k, not) => ROWS.findIndex(r => r !== not && (k[3] ? r.mid === k[3] : same(r, k)));
+      const i = find(m.drop), j = find(m.keep, ROWS[i]); if (i >= 0) { if (j >= 0) joinLines(ROWS[j], ROWS[i], m.pick || []); ROWS.splice(i, 1); } }
     else if (d.op === "skip" && (d.ref || "").startsWith("notdup:")) M.notDup.add(d.ref.slice(7));
     else if (d.op === "skip" && (d.ref || "").startsWith("row:")) { const k = JSON.parse(d.ref.slice(4)); const i = ROWS.findIndex(r => k[3] ? r.mid === k[3] : same(r, k)); if (i >= 0) ROWS.splice(i, 1); }
   });
@@ -934,7 +950,7 @@ function rowHtml(r, a, showDate, opt) {
   return `<div class="row ${has || del ? "click" : ""} ${r.ok === false ? "unvrow" : ""}" style="--rc:${color(keys[0])}"><div class="top2"><div class="nm-wrap" style="min-width:0">
     <div class="nm">${esc(r.store)}${stTag(r)}${xsOf(r) ? '<span class="stg xs">통계 제외</span>' : ""}${opt && opt.gap ? gapTag(r) : ""}</div>
     <div class="meta">${keys.map(k => { const top = r.items.filter(i => i.category === k).sort((x, y) => y.amount - x.amount)[0], big = MID2L1[k];
-      return `<span class="tag"><span class="dot" style="background:${color(k)};width:7px;height:7px"></span>${big && pref("l_path") ? esc(big) + " › " : ""}${esc(k)}${keys.length > 1 ? " " + rs[k].toLocaleString("ko-KR") : ""}</span>${top && top.c3 && top.c3 !== "기타" && pref("l_c3") ? `<span class="tag">${esc(top.c3)}</span>` : ""}`; }).join("")}${r.time ? `<span class="tag num">${esc(r.time)}</span>` : ""}${r.photo && pref("l_photo") ? `<span class="tag">사진 ${esc(r.photo)}</span>` : ""}${r.approval && pref("l_appr") ? `<span class="tag">승인 ${esc(r.approval)}</span>` : ""}<span>${pref("l_card") ? esc(r.card || (r.src === "영수증" ? "카드사 미확인" : r.src)) : ""}${showDate ? " · " + r.date.slice(2).replace(/-/g, ".") : ""}</span></div>${r.ok === false && r.why ? `<div class="why">${esc(r.why)}</div>` : ""}${opt && opt.gap && r.near ? `<div class="near">비슷한 카드 내역: <b>${esc(r.near)}</b></div>` : ""}</div>
+      return `<span class="tag"><span class="dot" style="background:${color(k)};width:7px;height:7px"></span>${big && pref("l_path") ? esc(big) + " › " : ""}${esc(k)}${keys.length > 1 ? " " + rs[k].toLocaleString("ko-KR") : ""}</span>${top && top.c3 && top.c3 !== "기타" && pref("l_c3") ? `<span class="tag">${esc(top.c3)}</span>` : ""}`; }).join("")}${r.time ? `<span class="tag num">${esc(r.time)}</span>` : ""}${r.rtime ? `<span class="tag num">다른 기록 ${esc(r.rtime)}</span>` : ""}${r.alt ? `<span class="tag">다른 이름 ${esc(r.alt.join(", "))}</span>` : ""}${r.merged ? '<span class="tag">합침</span>' : ""}${r.photo && pref("l_photo") ? `<span class="tag">사진 ${esc(r.photo)}</span>` : ""}${r.approval && pref("l_appr") ? `<span class="tag">승인 ${esc(r.approval)}</span>` : ""}<span>${pref("l_card") ? esc(r.card || (r.src === "영수증" ? "카드사 미확인" : r.src)) : ""}${showDate ? " · " + r.date.slice(2).replace(/-/g, ".") : ""}</span></div>${r.ok === false && r.why ? `<div class="why">${esc(r.why)}</div>` : ""}${opt && opt.gap && r.near ? `<div class="near">비슷한 카드 내역: <b>${esc(r.near)}</b></div>` : ""}</div>
     <div class="am num ${a < 0 ? "neg" : ""}">${won(a)}</div></div>
     ${has ? `<div class="items">${r.items.map(i => `<div class="item"><span><span class="dot" style="background:${color(i.category)};width:7px;height:7px;margin-right:6px"></span>${esc(i.name)}</span><span class="num">${won(i.amount)}</span></div>`).join("")}</div>` : ""}${opt && opt.fix && r.ref && CAN_UP ? `<div class="igrow"><button class="ign" type="button" data-mfix="${esc(r.ref)}">고치기</button></div>` : ""}${opt && opt.ign && CAN_UP ? `<div class="igrow"><button class="ign" type="button" data-ign="1" data-keys="${esc(JSON.stringify(opt.ign === "wait" ? [igKey("gap", r)] : ignKeys(r)))}" data-label="${esc(r.date.slice(5) + " " + r.store + " " + won(r.amount))}" aria-label="이 항목 무시">${EYE}무시</button></div>` : ""}${del ? `<div class="delrow">${opt.edit ? `<button class="ign edit" type="button" data-editrow="${ROWS.indexOf(r)}">수정</button>` : ""}<button class="ign" type="button" data-delrow="${ROWS.indexOf(r)}">삭제</button></div>` : ""}</div>`;
 }
@@ -971,28 +987,76 @@ function verdict(g) {                          // is it one payment entered twic
 }
 const keepScore = r => (r.st === "manual" ? 2 : r.src === "영수증" ? 1 : 0) + (r.items.length && !r.flat && r.st !== "manual" ? 2 : 0);   // most detail wins
 const rowKey = r => [r.date, r.store, r.amount].concat(r.mid ? [r.mid] : []);
-let DUP = null;
+// 합치기: 어느 쪽 정보도 버리지 않고 한 줄로 (맥의 manual_entries.combine 과 같은 규칙)
+const itemScore = r => r.st === "manual" ? 4 : (r.items.length && !r.flat ? 2 : 0) + (r.src === "영수증" ? 1 : 0);   // how much it says about what was bought
+const noSpace = s => String(s).replace(/\s+/g, "");
+const who = r => r.st === "manual" ? "직접 입력" : isCardLine(r) ? "카드" : r.src;
+function joinLines(stays, lost, pick) {        // `stays` takes what `lost` knows. pick: "+items"/"+time" = use lost's value
+  if (pick.includes("+items")) { stays.items = lost.items; stays.flat = lost.flat; }
+  if (pick.includes("+time") && lost.time && lost.time !== stays.time) {
+    stays.otime = stays.otime || stays.time || "-";             // the Mac matches requests by the row's own time
+    if (stays.time) stays.rtime = stays.time;
+    stays.time = lost.time;
+  } else if (lost.time && lost.time !== stays.time) stays.rtime = stays.rtime || lost.time;
+  if (lost.card && ((isCardLine(lost) && !isCardLine(stays)) || !stays.card)) stays.card = lost.card;
+  ["approval", "photo"].forEach(k => { if (lost[k] && !stays[k]) stays[k] = lost[k]; });
+  [lost.store, ...(lost.alt || [])].forEach(n => { if (noSpace(n) !== noSpace(stays.store) && !(stays.alt || []).some(x => noSpace(x) === noSpace(n))) stays.alt = [...(stays.alt || []), n]; });
+  stays.merged = true;
+}
+let DUP = null;                                // {g: rows, keep, items, time}: whose name / items / time the joined line uses
+function dupDefaults(keep) {                   // items: the most detailed side, time: the card's
+  const g = DUP.g;
+  DUP.keep = keep;
+  if (!DUP.chose.items) DUP.items = g.reduce((best, r) => itemScore(r) > itemScore(best) ? r : best, keep);
+  if (!DUP.chose.time) DUP.time = g.find(r => isCardLine(r) && r.time) || (keep.time ? keep : g.find(r => r.time) || keep);
+}
+const pickFor = r => [(DUP.items === r ? "+" : "=") + "items", (DUP.time === r ? "+" : "=") + "time"];
+const sigOf = {store: r => noSpace(r.store), time: r => r.time || "", items: r => r.items.map(i => i.category + noSpace(i.name)).join()};
+const choices = k => DUP.g.filter((r, i) => sigOf[k](r) && DUP.g.findIndex(x => sigOf[k](x) === sigOf[k](r)) === i);   // different values only
+function paintDup() {
+  const keep = DUP.keep, out = {...keep};
+  DUP.g.filter(r => r !== keep).forEach(r => joinLines(out, r, pickFor(r)));
+  const cats = [...new Set(out.items.map(i => i.category))].join(" · ");
+  const line = (label, value, from, k) => `<div class="mv"><span>${label}</span><div><b>${value}</b>${from ? `<small>${from}</small>` : ""}</div>${k && choices(k).length > 1 ? `<button type="button" data-swap="${k}" aria-label="${label} 바꾸기">⇄</button>` : "<i></i>"}</div>`;
+  $("dupOut").innerHTML =
+    line("가게", esc(out.store), out.alt ? "다른 이름: " + esc(out.alt.join(", ")) : "", "store") +
+    line("시각", out.time ? esc(out.time) : "없음", out.time ? esc(who(DUP.time)) + " 기록" + (out.rtime ? " · 다른 기록 " + esc(out.rtime) : "") : "", "time") +
+    line("품목", `${out.items.length}개 · ${esc(cats)}`, esc(who(DUP.items)) + "에서" + (out.items.length ? " · " + esc(out.items[0].name) + (out.items.length > 1 ? " 외" : "") : ""), "items") +
+    line("카드", out.card ? esc(out.card) : "없음", "") +
+    line("증빙", [out.approval ? "승인 " + esc(out.approval) : "", out.photo ? "사진 " + esc(out.photo) : ""].filter(Boolean).join(" · ") || "없음", "");
+}
 function openDup(g) {
-  DUP = g; const v = verdict(g), best = g.slice().sort((a, b) => keepScore(b) - keepScore(a))[0];
-  $("mBox").innerHTML = `<div class="mform"><b>합칠까요?</b><div class="sub">${esc(g[0].date.slice(5).replace("-", "/"))} · ${won(g[0].amount)} · ${g.length}건<br><b style="color:var(--text)">${esc(v.text)}</b></div>
-    <div class="sub">남길 내역을 고르세요. 나머지는 지워지고, "합친 내역"에서 풀 수 있어요.</div>
-    ${g.map((r, i) => `<label class="dupopt"><input type="radio" name="keep" value="${i}" ${r === best ? "checked" : ""}><span>${esc(r.store)}<small>${r.time ? esc(r.time) + " · " : ""}${esc(r.st === "manual" ? "직접 입력" : r.src)}${r.card ? " · " + esc(r.card) : ""}${r.photo ? " · 사진 " + esc(r.photo) : ""}${r.items.length > 1 ? ` · 품목 ${r.items.length}개` : ""}</small></span></label>`).join("")}
+  const v = verdict(g), best = g.slice().sort((a, b) => keepScore(b) - keepScore(a))[0];
+  DUP = {g, chose: {}};
+  dupDefaults(best);
+  $("mBox").innerHTML = `<div class="mform"><b>합칠까요?</b><div class="sub">${esc(g[0].date.slice(5).replace("-", "/"))} · ${won(g[0].amount)} · ${g.length}건 · <b style="color:var(--text)">${esc(v.text)}</b></div>
+    <div class="sub">${g.map(r => `${esc(who(r))}: ${esc(r.store)}${r.time ? " " + esc(r.time) : ""}`).join("<br>")}</div>
+    <div class="sub">합친 결과 미리보기 (⇄ 로 바꾸기) · "합친 내역"에서 풀 수 있어요</div><div id="dupOut"></div>
     <div class="btns"><button class="btn ${v.merge === false ? "" : "pri"}" type="button" id="dupMerge">합치기</button><button class="btn ${v.merge === false ? "pri" : ""}" type="button" id="dupKeep">따로 두기</button><button class="btn" type="button" id="dupClose">닫기</button></div></div>`;
+  paintDup();
   $("mBack").hidden = false;
+  $("dupOut").onclick = e => {
+    const b = e.target.closest("[data-swap]"); if (!b) return;
+    const k = b.dataset.swap, list = choices(k), cur = k === "store" ? DUP.keep : DUP[k];
+    const next = list[(list.findIndex(r => sigOf[k](r) === sigOf[k](cur)) + 1) % list.length];
+    if (k === "store") dupDefaults(next); else { DUP[k] = next; DUP.chose[k] = true; }
+    paintDup();
+  };
   $("dupClose").onclick = closeManual;
   $("dupKeep").onclick = async e => {
     e.target.disabled = true;
-    if (!await askMac({op: "skip", ref: "notdup:" + dupKey(DUP)}, "따로 두기로 했어요")) { e.target.disabled = false; return; }
-    M.notDup.add(dupKey(DUP)); closeManual(); show(state.tab, true);
+    if (!await askMac({op: "skip", ref: "notdup:" + dupKey(g)}, "따로 두기로 했어요")) { e.target.disabled = false; return; }
+    M.notDup.add(dupKey(g)); closeManual(); show(state.tab, true);
   };
   $("dupMerge").onclick = async e => {
     e.target.disabled = true;
-    const keep = DUP[+$("mBox").querySelector("[name=keep]:checked").value];
-    for (const r of DUP.filter(x => x !== keep)) {
-      if (!await askMac({op: "skip", ref: "merge:" + JSON.stringify({drop: rowKey(r), keep: rowKey(keep), time: r.time || "-"})}, "합쳤어요 · 맥이 반영해요 (보통 1분 안)")) { e.target.disabled = false; return; }
-      ["card", "approval", "photo"].forEach(k => { if (r[k] && !keep[k]) keep[k] = r[k]; });
-      ROWS = ROWS.filter(x => x !== r);
+    const keep = DUP.keep;
+    for (const r of g.filter(x => x !== keep)) {
+      const pick = pickFor(r);
+      if (!await askMac({op: "skip", ref: "merge:" + JSON.stringify({drop: rowKey(r), keep: rowKey(keep), time: r.otime || r.time || "-", pick})}, "합쳤어요 · 맥이 반영해요 (보통 1분 안)")) { e.target.disabled = false; return; }
       M.deleted.push({id: "", date: r.date, store: r.store, amount: Math.round(r.amount), keep: "1", lost_time: r.time || "", kept_time: keep.time || "", kept_store: keep.store});   // id arrives with the next reload
+      joinLines(keep, r, pick);
+      ROWS = ROWS.filter(x => x !== r);
     }
     closeManual(); updateUnvBadge(); show(state.tab, true);
   };
@@ -1095,7 +1159,7 @@ function renderTrend() {
     <div class="chips" style="margin-bottom:6px">${modes.map(([k, l]) => `<button class="chip ${state.tr.mode === k ? "on" : ""}" data-tr="${k}" type="button">${l}</button>`).join("")}</div>
     ${state.tr.mode === "custom" ? `<div class="trpick"><select id="trFrom" aria-label="시작 달">${opt(rangeMs[0])}</select><span>~</span><select id="trTo" aria-label="끝 달">${opt(rangeMs[rangeMs.length - 1])}</select></div>` : ""}
     <div class="sub num" style="margin-top:8px">기간 합계 <b style="color:var(--text)">${won(sum(vals))}</b> · 월평균 <b style="color:var(--text)">${won(avg)}</b>${done.length < per.length ? " (진행 중인 이번 달 제외)" : ""}</div></div>`;
-  let html = gearRow("trend") + rangeCard + `<div class="card"><h2><span>카테고리 추이 ${Q("cats")}</span><em>눌러서 ${d < 2 ? "안으로 들어가요" : "하나만 봐요"}</em></h2>${stepsHtml(path, "data-tu")}
+  let html = gearRow("trend") + rangeCard + `<div class="card"><h2><span>카테고리 추이 ${Q("cats")}</span><em>누르면 월별 그래프</em></h2>${stepsHtml(path, "data-tu")}
     <div class="chips" style="margin-bottom:4px">${catList.map(c =>
       `<button class="chip ${d === 3 && path[2] === c ? "on" : ""}" data-tp="${esc(c)}"><span class="dot" style="background:${colAt(c)}"></span>${esc(c)}</button>`).join("")}</div>
     <div class="bars" id="bars">${per.map(p => { const v = val(p), h = v / mx * 100;
@@ -1112,7 +1176,7 @@ function renderTrend() {
       `<div class="item" style="padding:4px 0"><span><span class="dot" style="background:${colAt(c)};margin-right:7px"></span>${esc(c)}</span><span class="num" style="color:var(--text)">${won(v)}</span></div>`).join("") + `</div></div>`;
   // table
   const last6 = per, cur = per[per.length - 1], pm2 = MONTHS[MONTHS.indexOf(cur.m) - 1], prv = pm2 ? {m: pm2, by: sumsAt(statRows(monthRows(pm2)), scope)} : null;
-  html += !pref("t_table") ? "" : `<div class="card"><h2>${LVN[lvlN]} × 월<em>${last6.length}개월 · 눌러서 들어가요</em></h2><div class="scroll"><table><tr><th>${LVN[lvlN]}</th>${last6.map(p => `<th>${p.m.slice(5)}월</th>`).join("")}<th>월평균</th>${prv ? "<th>전월비</th>" : ""}</tr>` +
+  html += !pref("t_table") ? "" : `<div class="card"><h2>${LVN[lvlN]} × 월<em>${last6.length}개월 · 누르면 그래프</em></h2><div class="scroll"><table><tr><th>${LVN[lvlN]}</th>${last6.map(p => `<th>${p.m.slice(5)}월</th>`).join("")}<th>월평균</th>${prv ? "<th>전월비</th>" : ""}</tr>` +
     catList.map(c => { const d = prv ? (cur.by[c] || 0) - (prv.by[c] || 0) : 0;
       return `<tr data-tp="${esc(c)}" class="drow"><td><span class="dot" style="background:${colAt(c)};margin-right:7px"></span>${esc(c)}</td>${last6.map(p => `<td class="num">${p.by[c] ? man(p.by[c]) : "-"}</td>`).join("")}<td class="num"><b>${(() => { const dn = last6.filter(p => p.m !== now), a = dn.length ? sum(dn.map(p => p.by[c] || 0)) / dn.length : 0; return a ? man(a) : "-"; })()}</b></td>${prv ? `<td class="num ${d > 0 ? "up" : d < 0 ? "down" : ""}">${d ? (d > 0 ? "▲" : "▼") + man(Math.abs(d)) : "-"}</td>` : ""}</tr>`; }).join("") + `</table></div>` +
     (cur.m === now ? '<div class="sub" style="margin-top:8px">이번 달은 진행 중이라 전월비가 작게 보일 수 있어요 (단위: 원, 만원)</div>' : '<div class="sub" style="margin-top:8px">단위: 원, 만원</div>') + `</div>`;
@@ -1127,6 +1191,33 @@ function renderTrend() {
   const b = $("bars");   // newest month at the right edge at first; afterwards keep where the user scrolled
   b.scrollLeft = state.tscroll == null ? b.scrollWidth : state.tscroll;
   b.onscroll = () => { state.tscroll = b.scrollLeft; };
+}
+
+// 추이에서 고른 카테고리 하나의 월별 그래프 (팝업). 막대를 누르면 그 달에 많이 쓴 곳
+function openCatTrend(path, month) {
+  const name = path[path.length - 1], col = colorAt(name, path.length - 1, path.slice(0, -1)), now = new Date().toISOString().slice(0, 7);
+  const per = trendRange().map(m => {
+    const by = {}; statRows(monthRows(m)).forEach(r => r.items.forEach(i => { if (matches(i, path)) by[r.store] = (by[r.store] || 0) + i.amount; }));
+    return {m, by, v: sum(Object.values(by))}; });
+  const mx = Math.max(...per.map(p => p.v), 1), done = per.filter(p => p.m !== now), avg = done.length ? sum(done.map(p => p.v)) / done.length : per[0].v;
+  const sel = per.find(p => p.m === month) || per.slice().reverse().find(p => p.v) || per[per.length - 1];
+  const prev = per[per.indexOf(sel) - 1], diff = prev && sel.m !== now ? sel.v - prev.v : 0;
+  const inMan = v => v >= 1e5 ? Math.round(v / 1e4) : +(v / 1e4).toFixed(1);   // bar labels in 만원
+  const top = Object.entries(sel.by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $("mBox").innerHTML = `<div class="mform mt"><div class="cathd"><b><span class="dot" style="background:${col};margin-right:7px"></span>${esc(name)}</b><button type="button" id="mtClose">닫기</button></div>
+    <div class="sub num">${esc(path.slice(0, -1).join(" › ") || "대분류")} · ${per.length}개월 합계 <b style="color:var(--text)">${won(sum(per.map(p => p.v)))}</b><br>월평균 <b style="color:var(--text)">${won(avg)}</b> · 막대 숫자는 만원</div>
+    <div class="bars mtbars">${per.map((p, i) => `<button type="button" class="bcol ${p === sel ? "sel" : ""}" data-mtm="${p.m}"><span class="val num">${p.v > 0 ? inMan(p.v) : ""}</span><div class="stack" style="height:${p.v > 0 ? Math.max(p.v / mx * 130, 3) : 0}px"><div style="height:100%;background:${col}"></div></div><span class="lab num">${+p.m.slice(5)}월<small>${p.m === now ? "진행" : !i || p.m.endsWith("-01") ? p.m.slice(2, 4) + "년" : "&nbsp;"}</small></span></button>`).join("")}</div>
+    <div class="mtsum"><b>${sel.m}</b><b class="num">${won(sel.v)}</b></div>
+    <div class="sub num">${sel.m === now ? "이번 달은 진행 중이에요" : diff ? `전월보다 ${diff > 0 ? "▲" : "▼"} ${won(Math.abs(diff))}` : "&nbsp;"}</div>
+    ${top.map(([store, v]) => `<div class="item"><span>${esc(store)}</span><span class="num" style="color:var(--text)">${won(v)}</span></div>`).join("") || '<div class="sub">이 달에는 없어요</div>'}
+    ${path.length < 3 ? '<div class="btns"><button type="button" class="btn" id="mtDrill">하위 항목 보기</button></div>' : ""}</div>`;
+  $("mBack").hidden = false;
+  $("mtClose").onclick = closeManual;
+  if ($("mtDrill")) $("mtDrill").onclick = () => { state.tpath = path; closeManual(); renderTrend(); };
+  const bars = $("mBox").querySelector(".mtbars");
+  bars.scrollLeft = bars.scrollWidth;
+  bars.onclick = e => { const b = e.target.closest("[data-mtm]"); if (!b) return;
+    const x = bars.scrollLeft; openCatTrend(path, b.dataset.mtm); $("mBox").querySelector(".mtbars").scrollLeft = x; };
 }
 
 // ---------- 사진: 올리기 + 맥에서 읽기 ----------
@@ -1283,7 +1374,10 @@ const closeManual = () => { $("mBack").hidden = true; $("mBox").innerHTML = ""; 
 function openManual(seed) {   // popup. seed: what the Mac could read; empty fields are marked "못 읽음"
   M.seed = seed; mMsg("");
   const miss = k => seed.from && !seed[k] ? "miss" : "", tag = k => miss(k) ? " · 못 읽음, 입력해 주세요" : "";
-  const cats = Object.entries(TREE).map(([big, mids]) => `<optgroup label="${esc(big)}">${mids.map(c => `<option ${c === seed.cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</optgroup>`).join("");
+  // category: all of them on one screen (big group on the left, its categories next to it)
+  const tree = Object.entries(TREE), known = tree.flatMap(([, mids]) => mids), cur = known.includes(seed.cat) ? seed.cat : "미분류";
+  if (!known.includes("미분류")) tree.push(["기타", ["미분류"]]);
+  const cats = tree.map(([big, mids]) => `<div class="catrow"><div><span class="dot" style="background:${COLORS1[big] || "#8a8f98"}"></span>${esc(big)}</div><div>${mids.map(c => `<button type="button" data-cat="${esc(c)}" class="${c === cur ? "on" : ""}">${esc(c)}</button>`).join("")}</div></div>`).join("");
   const o = M.ocr[seed.ref] || {d: [], a: [], t: []};
   const chips = (field, list, label) => list.length ? `<div class="chipbox" data-for="${field}">${list.map(v => `<button type="button" data-v="${esc(String(v))}">${esc(label(v))}</button>`).join("")}</div>` : "";
   $("mBox").innerHTML = `<form class="mform" id="mf" novalidate><b>${seed.row ? "내역 수정" : "직접 입력"}</b>
@@ -1291,10 +1385,21 @@ function openManual(seed) {   // popup. seed: what the Mac could read; empty fie
     <label class="${miss("date")}"><span>날짜${tag("date")}</span><input type="date" name="date" value="${esc(seed.date || (seed.from ? "" : new Date().toLocaleDateString("sv-SE")))}"></label>${chips("date", o.d, v => v)}
     <label class="${miss("store")}"><span>가맹점${tag("store")}</span><input name="store" maxlength="40" value="${esc(seed.store || "")}" autocomplete="off"></label>${chips("store", o.t, v => v)}
     <label class="${miss("amount")}"><span>금액(원)${tag("amount")}</span><input name="amount" inputmode="numeric" value="${esc(String(seed.amount || ""))}" autocomplete="off"></label>${chips("amount", o.a, v => won(v))}
-    <label><span>카테고리</span><select name="cat"><option value="미분류">미분류</option>${cats}</select></label>
+    <div><span class="catlab">카테고리</span><button type="button" class="catbtn" id="mCatBtn"><b>${esc(cur)}</b><span>바꾸기 ›</span></button><input type="hidden" name="cat" value="${esc(cur)}"></div>
+    <div class="catpick"><div class="cathd"><b>카테고리 선택</b><button type="button" id="mCatBack">닫기</button></div>${cats}</div>
     <div class="btns"><button class="btn" type="button" id="mCancel">취소</button><button class="btn pri" type="submit">저장</button></div><div class="pmsg bad" id="mfMsg"></div></form>`;
   $("mCancel").onclick = closeManual;
   $("mf").onsubmit = saveManual;
+  let back = 0;                                // the picker takes over the popup, then returns to the same spot
+  const picking = on => { if (on) back = $("mBox").scrollTop; $("mf").classList.toggle("picking", on); $("mBox").scrollTop = on ? 0 : back; };
+  $("mCatBtn").onclick = () => { document.activeElement.blur(); picking(true); };
+  $("mCatBack").onclick = () => picking(false);
+  $("mf").querySelector(".catpick").onclick = e => {
+    const b = e.target.closest("[data-cat]"); if (!b) return;
+    $("mf").elements.cat.value = b.dataset.cat; $("mCatBtn").querySelector("b").textContent = b.dataset.cat;
+    $("mf").querySelectorAll("[data-cat]").forEach(x => x.classList.toggle("on", x === b));
+    picking(false);
+  };
   $("mf").addEventListener("click", e => {     // a read word was tapped -> it goes into that field
     const b = e.target.closest(".chipbox button"); if (!b) return;
     const wrap = b.parentNode; $("mf").elements[wrap.dataset.for].value = b.dataset.v;
@@ -1443,8 +1548,7 @@ $("v-trend").onclick = e => {
     store("g-trange", state.tr); state.tscroll = null; renderTrend(); return; }
   const tu = e.target.closest("[data-tu]"), tp = e.target.closest("[data-tp]"), tm = e.target.closest("[data-tm]"), s = e.target.closest(".store");
   if (tu) { state.tpath = state.tpath.slice(0, +tu.dataset.tu); renderTrend(); }
-  else if (tp) { const name = tp.dataset.tp, base = state.tpath.slice(0, 2);
-    state.tpath = state.tpath.length < 2 ? [...state.tpath, name] : [...base, name]; renderTrend(); }
+  else if (tp) openCatTrend([...state.tpath.slice(0, 2), tp.dataset.tp]);
   else if (tm) { state.tmonth = tm.dataset.tm; const sc = $("bars").scrollLeft; renderTrend(); $("bars").scrollLeft = sc; }
   else if (s) { state.month = "전체"; store("g-month", "전체"); state.q = s.dataset.q; state.f = []; state.xs = false; state.srcs = new Set(); $("q").value = state.q; renderHeader(); show("list"); }
 };
@@ -1644,7 +1748,7 @@ $("loginForm").onsubmit = e => { e.preventDefault(); const n = $("inName").value
 $("logout").onclick = () => { store(SK, undefined); ROWS = []; $("inPin").value = ""; showLogin(""); };
 document.addEventListener("visibilitychange", () => { const s = fetchStore(SK); if (document.visibilityState === "visible" && s && !$("appView").hidden) load(s.name, s.pin); });
 // ---------- 버전: scripts/release.py 가 올릴 때마다 바꿈 ----------
-const APP_VERSION = "2026-12-05.8";
+const APP_VERSION = "2026-12-05.11";
 $("ver").textContent = "버전 " + APP_VERSION;
 const goVersion = v => location.replace(location.pathname + "?v=" + encodeURIComponent(v));   // a new address skips the phone's stored copy
 async function checkVersion(atStart) {
