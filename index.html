@@ -473,7 +473,7 @@ const isUnv = r => r.ok === false && !IGN.has(igKey("unv", r));
 const isGap = r => !!r.gap && !IGN.has(igKey("gap", r));
 const isMis = r => r.gap === "mismatch" && !IGN.has(igKey("gap", r));
 const isWait = r => r.gap === "waiting" && !IGN.has(igKey("gap", r));
-const needs = r => (pref("c_unv") && isUnv(r)) || (pref("c_mis") && isMis(r)) || (pref("c_wait") && isWait(r));                                   // 확인이 필요한 항목: 검증 안 됨 또는 카드 내역과 불일치
+const needs = r => isUnv(r);                                   // 확인이 필요한 항목: 검증 안 됨 또는 카드 내역과 불일치
 const ignKeys = r => [...(r.ok === false ? [igKey("unv", r)] : []), ...(r.gap ? [igKey("gap", r)] : [])];
 const dismissed = r => { const k = ignKeys(r); return k.length > 0 && k.every(x => IGN.has(x)); };
 const EYE = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.5 4 9.5 6a12 12 0 0 1-2.6 3.3M6.6 7.6A12 12 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
@@ -502,7 +502,7 @@ function ignClick(e) {   // returns true when the click was on an ignore / undo 
 }
 
 // ---------- 설정 (각 탭의 기능 고르기 + 통계 제외 기준) ----------
-const PDEF = {s_hero: true, s_delta: true, s_chkbar: true, s_xsbar: true, s_status: true, s_catbudget: true, s_days: true, s_top: "5",
+const PDEF = {s_hero: true, s_delta: true, s_xsbar: true, s_status: true, s_catbudget: true, s_days: true, s_top: "5",
   l_sort: "date", l_photo: true, l_appr: true, l_card: true, l_c3: true, l_path: true, l_limit: "120",
   c_unv: true, c_mis: true, c_wait: false, c_ignbox: true,
   t_vals: true, t_detail: true, t_table: true, t_top: true,
@@ -809,8 +809,6 @@ function renderSummary() {
     <div class="big num">${Math.round(total).toLocaleString("ko-KR")}<span>원</span></div>${deltaHtml}${meter}</div>`;
   const xr = allRows.filter(r => xsOf(r));
   if (xr.length && pref("s_xsbar")) html += `<button class="unvbar xsbar" data-xs="1" type="button"><span><b>통계에서 뺀 항목 ${xr.length}건</b> · ${won(sum(xr.map(r => r.amount)))} ${Q("xs")}<br><span class="sub">${esc([...new Set(xr.map(r => xsOf(r)))].join(", "))} · 눌러서 확인하세요.</span></span><span>›</span></button>`;
-  const chkRows = CAN_UP ? ROWS.filter(needs) : [], nU = chkRows.filter(isUnv).length, nM = chkRows.filter(isMis).length;
-  if (chkRows.length && pref("s_chkbar")) html += `<button class="unvbar" data-chk="1" type="button"><span><b>확인이 필요한 항목 ${chkRows.length}건</b> · ${won(sum(chkRows.map(r => r.amount)))}<br><span class="sub">검증 안 됨 ${nU}건 · 카드 내역과 불일치 ${nM}건 · 눌러서 확인하세요.</span></span><span>›</span></button>`;
   // 대분류 > 중분류 > 소분류: touch a row to go one level deeper
   while (state.dpath.length && !Object.keys(sumsAt(rows, state.dpath.slice(0, -1))).includes(state.dpath[state.dpath.length - 1])) state.dpath = state.dpath.slice(0, -1);
   const path = state.dpath.slice(0, 2), d = path.length, by = sumsAt(rows, path);
@@ -935,21 +933,16 @@ function paintList() {
 
 // ---------- 확인: 검증 안 됨 + 카드 내역과 불일치 (한 화면) ----------
 function unvRows() { return ROWS.filter(isUnv); }
-function updateUnvBadge() { const n = ROWS.filter(needs).length; $("unvBadge").hidden = !n; $("unvBadge").textContent = n > 99 ? "99+" : n; }
+function updateUnvBadge() { const n = ROWS.filter(needs).length + M.todo.length;   // incomplete rows + photos not registered
+  $("unvBadge").hidden = !n; $("unvBadge").textContent = n > 99 ? "99+" : n; }
 function updateGapBadge() {}
-function renderChk() {
+function renderChk() {   // only what did not get in cleanly: read incompletely (registered with a tag)
   if (!$("chkBox")) return;
-  const A = ROWS;
-  const nU = A.filter(isUnv).length, nM = A.filter(isMis).length, nW = A.filter(isWait).length, nN = A.filter(needs).length;
-  const pick = {all: needs, unv: isUnv, mis: isMis, wait: isWait}[state.ck] || needs;
-  const rows = A.filter(pick).sort((a, b) => b.date.localeCompare(a.date));
-  const rc = A.filter(r => r.st && r.st !== "manual"), cnt = k => rc.filter(r => r.st === k && (k !== "unverified" || isUnv(r))).length;
-  let html = (rc.length && pref("s_status") ? `<div class="card"><h2><span>영수증·주문내역 현황 ${Q("status")}</span><em class="num">${rc.length}건</em></h2><div class="statcard"><div><b class="num" style="color:var(--accent)">${cnt("confirmed")}</b><span>확정완료</span></div><div><b class="num">${cnt("verified")}</b><span>검증완료</span></div><div><b class="num" style="color:var(--warn)">${cnt("unverified")}</b><span>검증 안 됨</span></div></div></div>` : "") + `<div class="card"><h2><span>확인이 필요한 항목 ${Q("chk")}</span><em class="num">전체 기간</em></h2>
-    <div class="num"><span style="font-size:28px;font-weight:700;letter-spacing:-.02em">${rows.length}건</span> <span class="sub">· ${won(sum(rows.map(r => r.amount)))}</span></div>
-    <div class="chips" style="margin-top:10px"><button class="chip ${state.ck === "all" ? "on" : ""}" data-ck="all" type="button">전체 ${nN}</button><button class="chip ${state.ck === "unv" ? "on" : ""}" data-ck="unv" type="button">검증 안 됨 ${nU}</button><button class="chip ${state.ck === "mis" ? "on" : ""}" data-ck="mis" type="button">카드 내역과 불일치 ${nM}</button><button class="chip ${state.ck === "wait" ? "on" : ""}" data-ck="wait" type="button">명세서 대기 ${nW}</button></div></div>`;
-  if (!rows.length) html += `<div class="empty">${state.ck === "wait" ? "명세서를 기다리는 항목이 없어요." : "확인이 필요한 항목이 없어요."}</div>`;
-  rows.forEach(r => { html += rowHtml(r, r.amount, true, {gap: true, del: true, fix: true, ign: state.ck === "wait" ? "wait" : "chk"}); });
-  html += pref("c_ignbox") ? ignoredBox("chk", A.filter(dismissed)) : "";
+  const busy = new Set(M.pend.map(p => p.data.ref).filter(Boolean));          // typed already, waiting for the Mac
+  const rows = ROWS.filter(r => isUnv(r) && !busy.has(r.ref)).sort((a, b) => b.date.localeCompare(a.date));
+  let html = rows.length ? `<div class="card"><h2><span>덜 읽힌 항목</span><em class="num">${rows.length}건</em></h2><div class="sub">일단 등록했지만 일부를 못 읽었어요. 고치기로 채워 주세요.</div></div>` : "";
+  rows.forEach(r => { html += rowHtml(r, r.amount, true, {del: true, fix: true, ign: "chk"}); });
+  html += pref("c_ignbox") ? ignoredBox("chk", ROWS.filter(dismissed)) : "";
   $("chkBox").innerHTML = html;
 }
 function chkClick(e) {
@@ -1194,13 +1187,11 @@ function paintManual() {
   const row = (main, sub, acts) => `<div class="mrow"><span>${main}<small>${sub}</small></span><span class="acts">${acts}</span></div>`;
   const btn = (label, k, v) => `<button class="ign" type="button" data-${k}="${esc(v)}">${label}</button>`;
   const todo = M.todo.filter(t => !busy.has(t.file));
-  const typed = ROWS.filter(r => r.mid && !busy.has(r.mid)).sort((a, b) => b.date.localeCompare(a.date));
   const when = f => { const m = /_(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)/.exec(f); return m ? `${m[2]}/${m[3]} ${m[4]}:${m[5]} 촬영` : ""; };
   let h = "";
-  if (M.pend.length) h += `<h4>맥 반영 대기 ${M.pend.length}건</h4>` + M.pend.map(p => row(esc(p.data.op === "add" ? p.data.store : p.data.op === "del" || (p.data.ref || "").startsWith("row:") ? "삭제 요청" : (p.data.ref || "").startsWith("unrow:") ? "되돌리기 요청" : "목록에서 빼기"), p.data.op === "add" ? `${esc(p.data.date)} · ${won(p.data.amount)}` : "", "")).join("");
+  if (M.pend.length) h += `<div class="sub" style="margin-top:10px">맥이 반영하는 중 ${M.pend.length}건…</div>`;
   if (todo.length) h += `<h4>등록 못 한 사진 ${todo.length}건</h4>` + todo.map(t => row(`사진 ${esc(t.photo)}${t.store ? " · " + esc(t.store) : ""}`,
     [when(t.file), t.date ? "날짜 " + esc(t.date) : "", esc(t.reason)].filter(Boolean).join(" · "), btn("입력", "mtodo", t.file) + btn("빼기", "mskip", t.file))).join("");
-  if (typed.length) h += `<h4>직접 입력한 항목 ${typed.length}건</h4>` + typed.slice(0, 10).map(r => row(`${esc(r.store)} · ${won(r.amount)}`, esc(r.date), btn("입력 취소", "mdel", r.mid))).join("");
   $("mList").innerHTML = h;
 }
 function fixRow(ref) {   // open the typing form with what the Mac read for this row
@@ -1213,13 +1204,12 @@ async function onManualList(e) {
   if (d.mtodo) { const t = M.todo.find(x => x.file === d.mtodo);
     openManual({ref: t.file, from: `사진 ${t.photo} 에서 읽은 내용`, date: t.date, store: t.store, amount: t.amount}); return; }
   if (d.mskip && confirm("이 사진을 목록에서 뺄까요? 가계부에는 등록되지 않아요.")) { if (await sendManual({op: "skip", ref: d.mskip})) refreshPending(); }
-  if (d.mdel && confirm("직접 입력을 취소할까요? 원래 읽은 항목이 있으면 다시 나타나요.")) { if (await sendManual({op: "del", mid: d.mdel})) refreshPending(); }
 }
 async function refreshPending() {
   const c = creds(); if (!c) return;
   const r = await rpc("g_manual_pending", {p_name: c.name, p_pin: c.pin});
   if (!r.ok) { mMsg(mErr(r), true); return; }
-  const had = M.pend.length; M.pend = r.items; paintManual();
+  const had = M.pend.length; M.pend = r.items; paintManual(); renderChk();
   if (r.items.length && !M.timer) M.timer = setInterval(refreshPending, 10000);
   if (!r.items.length && M.timer) { clearInterval(M.timer); M.timer = null; }
   if (had && !r.items.length) load(c.name, c.pin);          // the Mac has taken them over -> reload the ledger
@@ -1250,7 +1240,9 @@ function paintStatus() {
   if (j.status === "requested") h = `<div class="job"><span class="spin"></span><b style="display:inline">맥이 확인하길 기다리는 중</b><div class="hint">보통 1분 안에 시작돼요.${alive ? "" : " 지금 맥이 응답하지 않아요. 맥이 켜지면 시작돼요."}</div></div>`;
   else if (j.status === "running") h = `<div class="job"><span class="spin"></span><b style="display:inline">맥이 읽는 중</b><div class="hint">${esc(j.message || "")}</div></div>`;
   else if (j.status === "done") { const d = j.detail || {}, ul = a => "<ul>" + a.map(x => `<li>${esc(x)}</li>`).join("") + "</ul>";
-    h = `<div class="job ok"><b>✓ 끝났어요</b>${esc(j.message || "")}${(d.unverified || []).length ? `<div class="hint"><b style="display:inline;color:var(--warn)">검증 안 됨 · 꼬리표 달아 등록</b></div>${ul(d.unverified)}` : ""}${(d.statements || []).length ? `<div class="hint"><b style="display:inline">카드 내역 반영</b></div>${ul(d.statements)}` : ""}${(d.notes || []).length ? `<div class="hint"><b style="display:inline;color:var(--warn)">확인할 점</b></div>${ul(d.notes)}` : ""}${(d.updated_items || []).length ? `<div class="hint"><b style="display:inline;color:var(--down)">업데이트 · 기존 불완전 기록을 더 나은 정보로 바꿨어요</b></div>${ul(d.updated_items)}` : ""}${(d.duplicates || []).length ? `<div class="hint"><b style="display:inline">중복 · 이미 기록돼 있어 건너뛰었어요</b></div>${ul(d.duplicates)}` : ""}${(d.skipped || []).length ? `<div class="hint"><b style="display:inline;color:var(--over)">등록 안 함</b></div>${ul(d.skipped)}` : ""}<div class="hint">${tfmt(j.finished_at)}</div></div>`; }
+    const part = (list, title, col) => (list || []).length ? `<div class="hint"><b style="display:inline;color:var(${col})">${title}</b></div>${ul(list)}` : "";
+    const bad = part(d.notes, "확인할 점", "--warn") + part(d.skipped, "등록 안 함", "--over");       // what went in fine is not listed
+    h = `<div class="job ${bad ? "" : "ok"}"><b>✓ 끝났어요</b>${bad || "문제없이 처리했어요."}<div class="hint">${tfmt(j.finished_at)}</div></div>`; }
   else if (j.status === "error") h = `<div class="job err"><b>읽지 못했어요</b>${esc(j.message || "")}${errs.length ? "<ul>" + errs.map(x => `<li>${esc(x)}</li>`).join("") + "</ul>" : ""}<div class="hint">서버의 사진은 그대로예요. 문제 있는 사진은 위 목록에서 × 로 지우고 다시 올린 뒤 읽기를 눌러 주세요. ${tfmt(j.finished_at)}</div></div>`;
   $("pJob").innerHTML = h;
 }
@@ -1286,7 +1278,7 @@ $("nextM").onclick = () => setMonth(MONTHS[MONTHS.indexOf(state.month) + 1]);
 $("monthSel").onchange = e => setMonth(e.target.value);
 document.querySelector(".tabbar").onclick = e => { const b = e.target.closest("button"); if (b) show(b.dataset.tab); };
 $("v-sum").onclick = e => {
-  const c = e.target.closest(".cat"), s = e.target.closest(".store"), u = e.target.closest(".unvbar[data-chk]");
+  const c = e.target.closest(".cat"), s = e.target.closest(".store");
   if (e.target.closest("[data-xs]")) { state.xs = true; state.f = []; state.srcs = new Set(); state.q = ""; $("q").value = ""; show("list"); return; }
   const up = e.target.closest("[data-up]"); if (up) { state.dpath = state.dpath.slice(0, +up.dataset.up); renderSummary(); return; }
   const hist = e.target.closest("[data-seehist]"); if (hist) { state.f = state.dpath.slice(0, 2); state.xs = false; state.srcs = new Set(); state.q = ""; $("q").value = ""; show("list"); return; }
@@ -1294,8 +1286,7 @@ $("v-sum").onclick = e => {
     if (state.dpath.length < 2) { state.dpath = [...state.dpath, name]; renderSummary(); window.scrollTo(0, 0); }
     else { state.f = [...state.dpath.slice(0, 2), name]; state.xs = false; state.srcs = new Set(); state.q = ""; $("q").value = ""; show("list"); }
     return; }
-  if (u) { state.ck = "all"; show("photo"); $("chkBox").scrollIntoView(); }
-  else if (s) { state.q = s.dataset.q; state.f = []; state.xs = false; state.srcs = new Set(); $("q").value = state.q; show("list"); }
+  if (s) { state.q = s.dataset.q; state.f = []; state.xs = false; state.srcs = new Set(); $("q").value = state.q; show("list"); }
 };
 $("v-trend").onclick = e => {
   const tr = e.target.closest("[data-tr]");
@@ -1337,7 +1328,7 @@ const GEAR_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" s
 const gearRow = () => "";
 const SCHEMA = {
   sum: {t: "요약 설정", g: [
-    ["위쪽", [["s_hero", "bool", "예산 막대", "총액 아래 예산 사용 막대"], ["s_delta", "bool", "지난달 대비 문구", ""], ["s_chkbar", "bool", "'확인이 필요한 항목' 띠", ""], ["s_xsbar", "bool", "'통계에서 뺀 항목' 띠", ""]]],
+    ["위쪽", [["s_hero", "bool", "예산 막대", "총액 아래 예산 사용 막대"], ["s_delta", "bool", "지난달 대비 문구", ""], ["s_xsbar", "bool", "'통계에서 뺀 항목' 띠", ""]]],
     ["카테고리", [["s_catbudget", "bool", "카테고리별 예산 표시", "각 항목 아래 예산 막대와 사용률"]]],
     ["아래쪽", [["s_days", "bool", "일별 지출 막대", ""], ["s_top", "select", "많이 쓴 곳", "", [["0", "숨김"], ["3", "3곳"], ["5", "5곳"], ["10", "10곳"]]]]]]},
   list: {t: "내역 설정", g: [
@@ -1348,8 +1339,7 @@ const SCHEMA = {
     ["아래쪽", [["t_table", "bool", "분류 × 월 표", ""], ["t_top", "bool", "기간 중 많이 쓴 곳", ""]]]]},
   photo: {t: "사진 설정", g: [
     ["올리기", [["p_size", "select", "사진 크기", "작을수록 빨리 올라가지만 글자가 덜 또렷해요", [["2600", "크게 (2600px)"], ["2000", "보통 (2000px)"], ["1600", "작게 (1600px)"]]], ["p_auto", "bool", "올린 뒤 바로 '맥에서 읽기' 요청", "끄면 직접 누를 때까지 기다려요"]]],
-    ["'전체'에 넣을 종류", [["c_unv", "bool", "검증 안 됨", ""], ["c_mis", "bool", "카드 내역과 불일치", ""], ["c_wait", "bool", "명세서 대기", "아직 명세서가 없는 항목 (확인할 일은 아니에요)"]]],
-    ["화면", [["s_status", "bool", "영수증·주문내역 현황 카드", "맨 위 확정완료 · 검증완료 · 검증 안 됨 개수"], ["c_ignbox", "bool", "'무시한 항목' 상자", "맨 아래 접힌 칸"]]]]}
+    ["화면", [["c_ignbox", "bool", "'무시한 항목' 상자", "맨 아래 접힌 칸"]]]]}
 };
 const COMMON = ["모든 탭", [["g_swipe", "bool", "좌/우로 밀어서 달 이동", "사진 탭은 제외"]]];
 let setTab = null, XS_EDIT = [];
@@ -1504,7 +1494,7 @@ $("loginForm").onsubmit = e => { e.preventDefault(); const n = $("inName").value
 $("logout").onclick = () => { store(SK, undefined); ROWS = []; $("inPin").value = ""; showLogin(""); };
 document.addEventListener("visibilitychange", () => { const s = fetchStore(SK); if (document.visibilityState === "visible" && s && !$("appView").hidden) load(s.name, s.pin); });
 // ---------- 버전: scripts/release.py 가 올릴 때마다 바꿈 ----------
-const APP_VERSION = "2026-12-04.6";
+const APP_VERSION = "2026-12-04.8";
 $("ver").textContent = "버전 " + APP_VERSION;
 const goVersion = v => location.replace(location.pathname + "?v=" + encodeURIComponent(v));   // a new address skips the phone's stored copy
 async function checkVersion(atStart) {
