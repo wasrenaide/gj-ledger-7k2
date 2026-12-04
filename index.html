@@ -874,8 +874,21 @@ async function askMac(data, done) {
 }
 async function deleteRow(r) {
   if (!confirm(`${r.date.slice(5).replace("-", "/")} ${r.store} ${won(r.amount)}\n이 내역을 삭제할까요? (내역 맨 아래에서 되돌릴 수 있어요)`)) return;
-  if (!await askMac({op: "skip", ref: "row:" + JSON.stringify([r.date, r.store, r.amount])}, "삭제했어요 · 맥이 반영해요 (보통 1분 안)")) return;
+  if (!await askMac({op: "skip", ref: "row:" + JSON.stringify([r.date, r.store, r.amount].concat(r.mid ? [r.mid] : []))}, "삭제했어요 · 맥이 반영해요 (보통 1분 안)")) return;
   ROWS = ROWS.filter(x => x !== r); updateUnvBadge(); show(state.tab, true);
+}
+const newId = () => "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+function showEdit(row, data) {   // what the ledger will look like once the Mac has taken the edit over
+  Object.assign(row, {date: data.date, store: data.store, amount: data.amount, st: "manual", ok: true, gap: "", why: "", mid: data.mid, edited: !!(data.replace || row.edited),
+    items: [{name: data.store, amount: data.amount, category: data.category, c3: "기타"}]});
+  delete row.ref;
+}
+function replayPending() {       // the ledger was reloaded before the Mac applied the requests: keep showing them
+  M.pend.forEach(({data: d}) => {
+    const same = (r, k) => r.date === k[0] && r.store === k[1] && r.amount === k[2];
+    if (d.op === "add" && d.mid) { const row = ROWS.find(r => r.mid === d.mid) || (d.replace && ROWS.find(r => same(r, d.replace))); if (row) showEdit(row, d); }
+    else if (d.op === "skip" && (d.ref || "").startsWith("row:")) { const k = JSON.parse(d.ref.slice(4)); const i = ROWS.findIndex(r => k[3] ? r.mid === k[3] : same(r, k)); if (i >= 0) ROWS.splice(i, 1); }
+  });
 }
 function editRow(r, rowEl) {
   const top = r.items.slice().sort((a, b) => b.amount - a.amount)[0];
@@ -895,7 +908,7 @@ function rowHtml(r, a, showDate, opt) {
     <div class="meta">${keys.map(k => { const top = r.items.filter(i => i.category === k).sort((x, y) => y.amount - x.amount)[0], big = MID2L1[k];
       return `<span class="tag"><span class="dot" style="background:${color(k)};width:7px;height:7px"></span>${big && pref("l_path") ? esc(big) + " › " : ""}${esc(k)}${keys.length > 1 ? " " + rs[k].toLocaleString("ko-KR") : ""}</span>${top && top.c3 && top.c3 !== "기타" && pref("l_c3") ? `<span class="tag">${esc(top.c3)}</span>` : ""}`; }).join("")}${r.photo && pref("l_photo") ? `<span class="tag">사진 ${esc(r.photo)}</span>` : ""}${r.approval && pref("l_appr") ? `<span class="tag">승인 ${esc(r.approval)}</span>` : ""}<span>${pref("l_card") ? esc(r.card || (r.src === "영수증" ? "카드사 미확인" : r.src)) : ""}${showDate ? " · " + r.date.slice(2).replace(/-/g, ".") : ""}</span></div>${r.ok === false && r.why ? `<div class="why">${esc(r.why)}</div>` : ""}${opt && opt.gap && r.near ? `<div class="near">비슷한 카드 내역: <b>${esc(r.near)}</b></div>` : ""}</div>
     <div class="am num ${a < 0 ? "neg" : ""}">${won(a)}</div></div>
-    ${has ? `<div class="items">${r.items.map(i => `<div class="item"><span><span class="dot" style="background:${color(i.category)};width:7px;height:7px;margin-right:6px"></span>${esc(i.name)}</span><span class="num">${won(i.amount)}</span></div>`).join("")}</div>` : ""}${opt && opt.fix && r.ref && CAN_UP ? `<div class="igrow"><button class="ign" type="button" data-mfix="${esc(r.ref)}">고치기</button></div>` : ""}${opt && opt.ign && CAN_UP ? `<div class="igrow"><button class="ign" type="button" data-ign="1" data-keys="${esc(JSON.stringify(opt.ign === "wait" ? [igKey("gap", r)] : ignKeys(r)))}" data-label="${esc(r.date.slice(5) + " " + r.store + " " + won(r.amount))}" aria-label="이 항목 무시">${EYE}무시</button></div>` : ""}${del && !r.waiting ? `<div class="delrow">${opt.edit ? `<button class="ign edit" type="button" data-editrow="${ROWS.indexOf(r)}">수정</button>` : ""}<button class="ign" type="button" data-delrow="${ROWS.indexOf(r)}">삭제</button></div><div class="edithost"></div>` : ""}</div>`;
+    ${has ? `<div class="items">${r.items.map(i => `<div class="item"><span><span class="dot" style="background:${color(i.category)};width:7px;height:7px;margin-right:6px"></span>${esc(i.name)}</span><span class="num">${won(i.amount)}</span></div>`).join("")}</div>` : ""}${opt && opt.fix && r.ref && CAN_UP ? `<div class="igrow"><button class="ign" type="button" data-mfix="${esc(r.ref)}">고치기</button></div>` : ""}${opt && opt.ign && CAN_UP ? `<div class="igrow"><button class="ign" type="button" data-ign="1" data-keys="${esc(JSON.stringify(opt.ign === "wait" ? [igKey("gap", r)] : ignKeys(r)))}" data-label="${esc(r.date.slice(5) + " " + r.store + " " + won(r.amount))}" aria-label="이 항목 무시">${EYE}무시</button></div>` : ""}${del ? `<div class="delrow">${opt.edit ? `<button class="ign edit" type="button" data-editrow="${ROWS.indexOf(r)}">수정</button>` : ""}<button class="ign" type="button" data-delrow="${ROWS.indexOf(r)}">삭제</button></div><div class="edithost"></div>` : ""}</div>`;
 }
 function paintList() {
   const {f, srcs, q} = state, ql = q.trim().toLowerCase();
@@ -1162,15 +1175,13 @@ async function saveManual(e) {
   const seed = M.seed, data = {op: "add", date: f.date.value, store, amount: +amount, category: f.cat.value, ref: seed.ref || ""};
   const row = seed.row;                               // set when a ledger row is being edited
   if (row && row.mid) data.mid = row.mid;
-  else if (row) data.replace = [row.date, row.store, row.amount];
+  else if (row) { data.mid = newId(); data.replace = [row.date, row.store, row.amount]; }
   const ok = await sendManual(data);
   btn.disabled = false;
   if (!ok) return;
   $("mf").remove();
   if (row) {                                          // show the change at once; the Mac's result replaces it later
-    Object.assign(row, {date: data.date, store, amount: data.amount, st: "manual", ok: true, gap: "", why: "", edited: !!(data.replace || row.edited), waiting: true,
-      items: [{name: store, amount: data.amount, category: data.category, c3: "기타"}]});
-    delete row.ref;
+    showEdit(row, data);
     MONTHS = [...new Set(ROWS.map(x => x.date.slice(0, 7)))].sort();
     applyCats(); updateUnvBadge(); renderHeader(); show(state.tab, true);
     toast("수정했어요 · 맥이 반영해요 (보통 1분 안)", 3500);
@@ -1449,6 +1460,7 @@ function applyData(r) {
   $("updated").textContent = r.config && r.config.updated ? "갱신 " + shortStamp(r.config.updated) : "";
   ROWS = Object.keys(r.months || {}).sort().flatMap(k => r.months[k]);
   if (!ROWS.length) { view("load"); $("loadView").textContent = "아직 올라온 가계부 데이터가 없어요."; return; }
+  replayPending();
   MONTHS = [...new Set(ROWS.map(x => x.date.slice(0, 7)))].sort();
   applyCats();
   const sm = fetchStore("g-month"); let st = fetchStore("g-tab");
@@ -1492,7 +1504,7 @@ $("loginForm").onsubmit = e => { e.preventDefault(); const n = $("inName").value
 $("logout").onclick = () => { store(SK, undefined); ROWS = []; $("inPin").value = ""; showLogin(""); };
 document.addEventListener("visibilitychange", () => { const s = fetchStore(SK); if (document.visibilityState === "visible" && s && !$("appView").hidden) load(s.name, s.pin); });
 // ---------- 버전: scripts/release.py 가 올릴 때마다 바꿈 ----------
-const APP_VERSION = "2026-12-04.5";
+const APP_VERSION = "2026-12-04.6";
 $("ver").textContent = "버전 " + APP_VERSION;
 const goVersion = v => location.replace(location.pathname + "?v=" + encodeURIComponent(v));   // a new address skips the phone's stored copy
 async function checkVersion(atStart) {
