@@ -939,11 +939,17 @@ function rowHtml(r, a, showDate, opt) {
     ${has ? `<div class="items">${r.items.map(i => `<div class="item"><span><span class="dot" style="background:${color(i.category)};width:7px;height:7px;margin-right:6px"></span>${esc(i.name)}</span><span class="num">${won(i.amount)}</span></div>`).join("")}</div>` : ""}${opt && opt.fix && r.ref && CAN_UP ? `<div class="igrow"><button class="ign" type="button" data-mfix="${esc(r.ref)}">고치기</button></div>` : ""}${opt && opt.ign && CAN_UP ? `<div class="igrow"><button class="ign" type="button" data-ign="1" data-keys="${esc(JSON.stringify(opt.ign === "wait" ? [igKey("gap", r)] : ignKeys(r)))}" data-label="${esc(r.date.slice(5) + " " + r.store + " " + won(r.amount))}" aria-label="이 항목 무시">${EYE}무시</button></div>` : ""}${del ? `<div class="delrow">${opt.edit ? `<button class="ign edit" type="button" data-editrow="${ROWS.indexOf(r)}">수정</button>` : ""}<button class="ign" type="button" data-delrow="${ROWS.indexOf(r)}">삭제</button></div>` : ""}</div>`;
 }
 // ---------- 같은 날짜·금액: 짝으로 묶어 보여주고, 합칠지 물어보기 ----------
-const dupKey = g => `${g[0].date}|${Math.round(g[0].amount)}|${g.length}${g.every(r => r.time && r.time === g[0].time) ? "|" + g[0].time : ""}`;   // a new third line asks again
+const NEAR_MIN = 10;                           // approval times this close are offered as one payment
+const minutes = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const timeSpan = g => g.every(r => r.time) ? Math.max(...g.map(r => minutes(r.time))) - Math.min(...g.map(r => minutes(r.time))) : null;   // null: a time is missing
+const dupKey = g => `${g[0].date}|${Math.round(g[0].amount)}|${g.length}${timeSpan(g) === null ? "" : "|" + g.map(r => r.time).sort()[0]}`;   // a new third line asks again
 function dupGroups(rows) {                     // row -> its group (only groups still waiting for an answer)
   const by = {}; rows.forEach(r => { if (r.amount > 0) (by[`${r.date}|${Math.round(r.amount)}`] ||= []).push(r); });
-  // different purchase times = different payments. A line without a time could be any of them, so then all stay together
-  const split = g => g.some(r => !r.time) ? [g] : Object.values(g.reduce((o, r) => ((o[r.time] ||= []).push(r), o), {}));
+  // more than NEAR_MIN minutes apart = different payments. A line without a time could be any of them, so then all stay together
+  const split = g => g.some(r => !r.time) ? [g] : g.slice().sort((a, b) => a.time.localeCompare(b.time)).reduce((o, r) => {
+    const last = o[o.length - 1];
+    if (last && minutes(r.time) - minutes(last[0].time) <= NEAR_MIN) last.push(r); else o.push([r]);
+    return o; }, []);
   const m = new Map(); Object.values(by).flatMap(split).filter(g => g.length > 1 && !M.notDup.has(dupKey(g))).forEach(g => g.forEach(r => m.set(r, g)));
   return m;
 }
@@ -951,7 +957,8 @@ const shopName = s => String(s).replace(/\(.*?\)|주식회사|\s/g, "").toLowerC
 const alike = (a, b) => { a = shopName(a); b = shopName(b); return a === b || (a.length > 1 && b.length > 1 && (a.includes(b) || b.includes(a))); };
 const isCardLine = r => r.st !== "manual" && r.src !== "영수증";
 function verdict(g) {                          // is it one payment entered twice?
-  const cards = g.filter(isCardLine), sameName = g.every(r => alike(r.store, g[0].store));
+  const cards = g.filter(isCardLine), sameName = g.every(r => alike(r.store, g[0].store)), span = timeSpan(g);
+  if (span !== null) return {merge: sameName ? true : null, text: `${span ? span + "분 차이" : "같은 시각"} · 합칠 후보${sameName ? "" : " (가게 이름이 달라요)"}`};
   if (cards.length === g.length && new Set(g.map(r => r.src)).size === 1)
     return {merge: false, text: sameName ? `따로 결제 같아요 (같은 카드 내역에 ${g.length}번)` : "다른 결제 같아요 (가게가 달라요)"};
   if (sameName) return {merge: true, text: "중복 같아요 · 합치기 추천"};
@@ -964,7 +971,7 @@ let DUP = null;
 function openDup(g) {
   DUP = g; const v = verdict(g), best = g.slice().sort((a, b) => keepScore(b) - keepScore(a))[0];
   $("mBox").innerHTML = `<div class="mform"><b>합칠까요?</b><div class="sub">${esc(g[0].date.slice(5).replace("-", "/"))} · ${won(g[0].amount)} · ${g.length}건<br><b style="color:var(--text)">${esc(v.text)}</b></div>
-    <div class="sub">남길 내역을 고르세요. 나머지는 지워지고, 내역 맨 아래에서 되돌릴 수 있어요.</div>
+    <div class="sub">남길 내역을 고르세요. 나머지는 지워지고, "합친 내역"에서 풀 수 있어요.</div>
     ${g.map((r, i) => `<label class="dupopt"><input type="radio" name="keep" value="${i}" ${r === best ? "checked" : ""}><span>${esc(r.store)}<small>${r.time ? esc(r.time) + " · " : ""}${esc(r.st === "manual" ? "직접 입력" : r.src)}${r.card ? " · " + esc(r.card) : ""}${r.photo ? " · 사진 " + esc(r.photo) : ""}${r.items.length > 1 ? ` · 품목 ${r.items.length}개` : ""}</small></span></label>`).join("")}
     <div class="btns"><button class="btn ${v.merge === false ? "" : "pri"}" type="button" id="dupMerge">합치기</button><button class="btn ${v.merge === false ? "pri" : ""}" type="button" id="dupKeep">따로 두기</button><button class="btn" type="button" id="dupClose">닫기</button></div></div>`;
   $("mBack").hidden = false;
@@ -989,10 +996,10 @@ function openDup(g) {
 const mergedList = () => M.deleted.filter(d => d.keep).sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount);
 function mergedCards(list) {   // each merge can be undone
   return list.map(d => {
-    const differ = d.lost_time && d.kept_time && d.lost_time !== d.kept_time, at = t => t ? " " + esc(t) : "";
+    const differ = d.lost_time && d.kept_time && Math.abs(minutes(d.lost_time) - minutes(d.kept_time)) > NEAR_MIN, at = t => t ? " " + esc(t) : "";
     return `<div class="card mg"><div class="mghd"><b class="num">${d.date.slice(2).replace(/-/g, ".")} · ${won(d.amount)}</b>${d.id ? `<button class="ign" type="button" data-restore="${esc(d.id)}">풀기</button>` : '<span class="sub">반영 중</span>'}</div>
       <div>지운 줄: ${esc(d.store)}<b class="num">${at(d.lost_time)}</b></div><div class="sub">남긴 줄: ${esc(d.kept_store || "")}${at(d.kept_time)}</div>
-      ${differ ? '<div class="mgwarn">결제 시각이 달라요 · 따로 결제라면 풀어 주세요</div>' : ""}</div>`; }).join("");
+      ${differ ? '<div class="mgwarn">승인 시각이 10분 넘게 달라요 · 따로 결제라면 풀어 주세요</div>' : ""}</div>`; }).join("");
 }
 function paintMerged() {   // every merge so far (all months)
   const list = mergedList();
@@ -1014,7 +1021,7 @@ function paintList() {
   }
   const nxs = rows.filter(r => xsOf(r)).length, total = sum(rows.filter(r => !xsOf(r)).map(rowAmt));
   $("listInfo").innerHTML = `<span class="num">${rows.length}건 · <b style="color:var(--text)">${won(total)}</b>${nxs ? ` <span class="sub">(통계 제외 ${nxs}건은 합계에 안 넣었어요)</span>` : ""}</span>`;
-  if (state.dupOnly) $("listInfo").innerHTML = `<span>전체 기간 · <b style="color:var(--text)">${new Set(rows.map(r => dupGroups(ROWS).get(r))).size}묶음</b>${mergedList().length ? ` · 이미 합친 ${mergedList().length}건` : ""}</span>`;
+  if (state.dupOnly) $("listInfo").innerHTML = `<span>전체 기간 · <b style="color:var(--text)">${(m => new Set(rows.map(r => m.get(r))).size)(dupGroups(ROWS))}묶음</b>${mergedList().length ? ` · 이미 합친 ${mergedList().length}건` : ""}</span>`;
   if (state.sort === "amount") rows = rows.slice().sort((a, b) => rowAmt(b) - rowAmt(a)); else rows = rows.slice().sort((a, b) => b.date.localeCompare(a.date));
   const groups = CAN_UP ? dupGroups(rows) : new Map();
   if (groups.size) { const done = new Set(); rows = rows.flatMap(r => done.has(r) ? [] : (groups.get(r) || [r]).map(x => (done.add(x), x))); }   // put each pair together
@@ -1633,7 +1640,7 @@ $("loginForm").onsubmit = e => { e.preventDefault(); const n = $("inName").value
 $("logout").onclick = () => { store(SK, undefined); ROWS = []; $("inPin").value = ""; showLogin(""); };
 document.addEventListener("visibilitychange", () => { const s = fetchStore(SK); if (document.visibilityState === "visible" && s && !$("appView").hidden) load(s.name, s.pin); });
 // ---------- 버전: scripts/release.py 가 올릴 때마다 바꿈 ----------
-const APP_VERSION = "2026-12-05.6";
+const APP_VERSION = "2026-12-05.7";
 $("ver").textContent = "버전 " + APP_VERSION;
 const goVersion = v => location.replace(location.pathname + "?v=" + encodeURIComponent(v));   // a new address skips the phone's stored copy
 async function checkVersion(atStart) {
