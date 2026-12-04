@@ -939,28 +939,32 @@ function rowHtml(r, a, showDate, opt) {
     ${has ? `<div class="items">${r.items.map(i => `<div class="item"><span><span class="dot" style="background:${color(i.category)};width:7px;height:7px;margin-right:6px"></span>${esc(i.name)}</span><span class="num">${won(i.amount)}</span></div>`).join("")}</div>` : ""}${opt && opt.fix && r.ref && CAN_UP ? `<div class="igrow"><button class="ign" type="button" data-mfix="${esc(r.ref)}">고치기</button></div>` : ""}${opt && opt.ign && CAN_UP ? `<div class="igrow"><button class="ign" type="button" data-ign="1" data-keys="${esc(JSON.stringify(opt.ign === "wait" ? [igKey("gap", r)] : ignKeys(r)))}" data-label="${esc(r.date.slice(5) + " " + r.store + " " + won(r.amount))}" aria-label="이 항목 무시">${EYE}무시</button></div>` : ""}${del ? `<div class="delrow">${opt.edit ? `<button class="ign edit" type="button" data-editrow="${ROWS.indexOf(r)}">수정</button>` : ""}<button class="ign" type="button" data-delrow="${ROWS.indexOf(r)}">삭제</button></div>` : ""}</div>`;
 }
 // ---------- 같은 날짜·금액: 짝으로 묶어 보여주고, 합칠지 물어보기 ----------
-const NEAR_MIN = 10;                           // approval times this close are offered as one payment
+const NEAR_MIN = 10;                           // receipt vs card: approval times this close are offered as one payment
 const minutes = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 const timeSpan = g => g.every(r => r.time) ? Math.max(...g.map(r => minutes(r.time))) - Math.min(...g.map(r => minutes(r.time))) : null;   // null: a time is missing
 const dupKey = g => `${g[0].date}|${Math.round(g[0].amount)}|${g.length}${timeSpan(g) === null ? "" : "|" + g.map(r => r.time).sort()[0]}`;   // a new third line asks again
+function samePay(a, b) {                       // could these two lines be one payment?
+  // two card records: only the very same approval time (same card company). With a receipt: up to NEAR_MIN minutes apart
+  if (isCardLine(a) && isCardLine(b)) return !!a.time && a.time === b.time && a.src.slice(0, 2) === b.src.slice(0, 2);
+  return !a.time || !b.time || Math.abs(minutes(a.time) - minutes(b.time)) <= NEAR_MIN;
+}
 function dupGroups(rows) {                     // row -> its group (only groups still waiting for an answer)
   const by = {}; rows.forEach(r => { if (r.amount > 0) (by[`${r.date}|${Math.round(r.amount)}`] ||= []).push(r); });
-  // more than NEAR_MIN minutes apart = different payments. A line without a time could be any of them, so then all stay together
-  const split = g => g.some(r => !r.time) ? [g] : g.slice().sort((a, b) => a.time.localeCompare(b.time)).reduce((o, r) => {
-    const last = o[o.length - 1];
-    if (last && minutes(r.time) - minutes(last[0].time) <= NEAR_MIN) last.push(r); else o.push([r]);
+  // split one day + amount into groups in which every pair could be the same payment (card lines first, then the rest joins the nearest)
+  const gap = (c, r) => Math.min(...c.map(x => x.time && r.time ? Math.abs(minutes(x.time) - minutes(r.time)) : NEAR_MIN));
+  const split = g => g.slice().sort((a, b) => isCardLine(b) - isCardLine(a) || (a.time || "~").localeCompare(b.time || "~")).reduce((o, r) => {
+    const fit = o.filter(c => c.every(x => samePay(x, r))).sort((a, b) => gap(a, r) - gap(b, r))[0];
+    if (fit) fit.push(r); else o.push([r]);
     return o; }, []);
   const m = new Map(); Object.values(by).flatMap(split).filter(g => g.length > 1 && !M.notDup.has(dupKey(g))).forEach(g => g.forEach(r => m.set(r, g)));
   return m;
 }
 const shopName = s => String(s).replace(/\(.*?\)|주식회사|\s/g, "").toLowerCase();
 const alike = (a, b) => { a = shopName(a); b = shopName(b); return a === b || (a.length > 1 && b.length > 1 && (a.includes(b) || b.includes(a))); };
-const isCardLine = r => r.st !== "manual" && r.src !== "영수증";
+const isCardLine = r => r.st !== "manual" && r.src !== "영수증" && r.src !== "주문내역";
 function verdict(g) {                          // is it one payment entered twice?
   const cards = g.filter(isCardLine), sameName = g.every(r => alike(r.store, g[0].store)), span = timeSpan(g);
   if (span !== null) return {merge: sameName ? true : null, text: `${span ? span + "분 차이" : "같은 시각"} · 합칠 후보${sameName ? "" : " (가게 이름이 달라요)"}`};
-  if (cards.length === g.length && new Set(g.map(r => r.src)).size === 1)
-    return {merge: false, text: sameName ? `따로 결제 같아요 (같은 카드 내역에 ${g.length}번)` : "다른 결제 같아요 (가게가 달라요)"};
   if (sameName) return {merge: true, text: "중복 같아요 · 합치기 추천"};
   if (cards.length && cards.length < g.length) return {merge: null, text: "중복일 수 있어요 (가게 이름이 달라요)"};
   return {merge: false, text: "다른 결제 같아요 (가게가 달라요)"};
@@ -1640,7 +1644,7 @@ $("loginForm").onsubmit = e => { e.preventDefault(); const n = $("inName").value
 $("logout").onclick = () => { store(SK, undefined); ROWS = []; $("inPin").value = ""; showLogin(""); };
 document.addEventListener("visibilitychange", () => { const s = fetchStore(SK); if (document.visibilityState === "visible" && s && !$("appView").hidden) load(s.name, s.pin); });
 // ---------- 버전: scripts/release.py 가 올릴 때마다 바꿈 ----------
-const APP_VERSION = "2026-12-05.7";
+const APP_VERSION = "2026-12-05.8";
 $("ver").textContent = "버전 " + APP_VERSION;
 const goVersion = v => location.replace(location.pathname + "?v=" + encodeURIComponent(v));   // a new address skips the phone's stored copy
 async function checkVersion(atStart) {
