@@ -302,14 +302,15 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .pickrow{display:flex;align-items:center;gap:8px;margin-top:8px}
 .pickrow .btn{flex:1;text-align:left}
 .pickrow .help{width:34px;height:34px;margin-left:0;font-size:15px}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.duo{display:flex;gap:8px}.duo .btn{flex:1;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
+.btn.send{background:var(--warn);border-color:var(--warn);color:var(--on-warn)}
 #pMenu .pickrow{margin-top:6px}#pMenu .btn{padding:7px 14px;font-size:14px}#pMenu .help{width:30px;height:30px}
 .until{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:13px}
 .until small{display:block;font-size:11px;color:var(--sub)}
 .until input{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:6px 10px;font-size:16px;flex:none;width:170px}
 .until>span{min-width:0}
 #pLast{margin-top:8px}#pLast b{color:var(--text)}#pLast:empty{display:none}
-.thumbs:empty{margin:0}.btns:has(>#pUp[hidden]),.pmsg:empty,#pJob:empty{display:none}
+.thumbs:empty{margin:0}.pmsg:empty,#pJob:empty{display:none}
 .mini{padding:10px 16px}.mini-hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub)}
 .mini .pmsg:empty{display:none}
 #pJob summary{cursor:pointer;font-size:13px}#pJob summary b{display:inline}
@@ -1041,16 +1042,15 @@ function buildPhoto() {
       <input id="pFiles" type="file" accept="image/*" multiple hidden>
       <input id="pFilesHy" type="file" accept="image/*" multiple hidden>
       <input id="pFilesSx" type="file" accept="image/*,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
-      <div class="duo"><button class="btn pri" id="pAdd" type="button" aria-expanded="false">+ 올리기</button><button class="btn pri" id="pRead" type="button" disabled>맥에서 읽기</button></div>
+      <div class="duo"><button class="btn pri" id="pAdd" type="button" aria-expanded="false">+ 올리기</button><button class="btn pri send" id="pUp" type="button" hidden>보내기</button><button class="btn pri" id="pRead" type="button" disabled>맥에서 읽기</button></div>
       <div class="sub num" id="pLast"></div>
       <div id="pMenu" hidden>
         <div class="pickrow"><button class="btn" id="pPick" type="button">영수증·주문내역 사진</button>${Q("receipt")}</div>
         <div class="pickrow"><button class="btn" id="pPickHy" type="button">현대카드 명세서</button>${Q("hyundai")}</div>
         <div class="pickrow"><button class="btn" id="pPickSx" type="button">삼성카드 명세서</button>${Q("samsung")}</div>
       </div>
-      <div class="thumbs" id="pThumbs"></div>
       <div id="pUntil"></div>
-      <div class="btns"><button class="btn pri" id="pUp" type="button" hidden>보내기</button></div>
+      <div class="thumbs" id="pThumbs"></div>
       <div class="pmsg" id="pMsg"></div>
       <div id="pPending"></div>
       <div id="pJob"></div></div>
@@ -1277,7 +1277,7 @@ function paintStatus() {
     : "";
   const j = r.job, active = ["requested", "running"].includes(j.status);
   $("pRead").disabled = active || !r.items.length;
-  $("pRead").textContent = active ? "맥이 작업 중…" : r.items.length ? `맥에서 읽기 (${r.items.length}장)` : "맥에서 읽기";
+  $("pRead").textContent = active ? "맥이 작업 중…" : r.items.length ? `맥 읽기 (${r.items.length}장)` : "맥에서 읽기";
   const errs = (j.detail && j.detail.errors) || [];
   let h = "";
   if (j.status === "requested") h = `<div class="job"><span class="spin"></span><b style="display:inline">맥이 확인하길 기다리는 중</b><div class="hint">보통 1분 안에 시작돼요.${alive ? "" : " 지금 맥이 응답하지 않아요. 맥이 켜지면 시작돼요."}</div></div>`;
@@ -1537,7 +1537,7 @@ $("loginForm").onsubmit = e => { e.preventDefault(); const n = $("inName").value
 $("logout").onclick = () => { store(SK, undefined); ROWS = []; $("inPin").value = ""; showLogin(""); };
 document.addEventListener("visibilitychange", () => { const s = fetchStore(SK); if (document.visibilityState === "visible" && s && !$("appView").hidden) load(s.name, s.pin); });
 // ---------- 버전: scripts/release.py 가 올릴 때마다 바꿈 ----------
-const APP_VERSION = "2026-12-04.14";
+const APP_VERSION = "2026-12-05.1";
 $("ver").textContent = "버전 " + APP_VERSION;
 const goVersion = v => location.replace(location.pathname + "?v=" + encodeURIComponent(v));   // a new address skips the phone's stored copy
 async function checkVersion(atStart) {
