@@ -322,6 +322,16 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .mform .catlab{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
 .mform .catbtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;cursor:pointer}
 .mform .catbtn span{font-size:12px;color:var(--sub)}
+.mform .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mform .r2 label{min-width:0}
+.mform .linkbtn{border:0;background:none;color:var(--accent,#3b9d8f);font:inherit;font-size:14px;text-align:left;padding:8px 0;cursor:pointer}
+.mform .mi{border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:6px}
+.mform .mi-top{display:grid;grid-template-columns:1fr 92px 36px;gap:6px}.mform .mi-top input{min-height:40px;padding:8px 10px}
+.mform .mi-top .x{border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font-size:18px;cursor:pointer}.mform .mi-top .x:disabled{opacity:.35}
+.mform .catbtn.sm{min-height:36px;padding:6px 10px;font-size:13px}.mform .catbtn b{min-width:0;overflow-wrap:anywhere;text-align:left}
+.mform .misum{font-size:13px;color:var(--sub)}.mform .misum .bad{color:var(--warn)}
+.mform .cp2chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.mform .cp2chips button{border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;padding:6px 10px;min-height:34px;cursor:pointer}
+.mform .cp2chips button.on{background:var(--text);color:var(--card);border-color:var(--text);font-weight:700}
+.mform .cp2in{display:grid;grid-template-columns:1fr auto;gap:8px}
 .mform .catpick{display:none}.mform.picking>*{display:none}.mform.picking>.catpick{display:block}
 .cathd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .cathd button,.catrow button{border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit;font-size:13px;padding:6px 9px;min-height:34px;cursor:pointer}
@@ -920,8 +930,10 @@ async function deleteRow(r) {
 }
 const newId = () => "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 function showEdit(row, data) {   // what the ledger will look like once the Mac has taken the edit over
+  const items = (data.items || [[data.store, data.amount, data.category, ""]]).map(([name, amount, category, c3]) => ({name, amount, category, c3: c3 || "기타"}));
   Object.assign(row, {date: data.date, store: data.store, amount: data.amount, st: "manual", ok: true, gap: "", why: "", mid: data.mid, edited: !!(data.replace || row.edited),
-    items: [{name: data.store, amount: data.amount, category: data.category, c3: "기타"}]});
+    items, flat: items.length === 1 && items[0].name === data.store});
+  ["time", "card", "approval"].forEach(k => { if (data[k] === "-") row[k] = ""; else if (data[k]) row[k] = data[k]; });
   delete row.ref;
 }
 function replayPending() {       // the ledger was reloaded before the Mac applied the requests: keep showing them
@@ -934,10 +946,9 @@ function replayPending() {       // the ledger was reloaded before the Mac appli
     else if (d.op === "skip" && (d.ref || "").startsWith("row:")) { const k = JSON.parse(d.ref.slice(4)); const i = ROWS.findIndex(r => k[3] ? r.mid === k[3] : same(r, k)); if (i >= 0) ROWS.splice(i, 1); }
   });
 }
-function editRow(r) {
-  const top = r.items.slice().sort((a, b) => b.amount - a.amount)[0];
-  const note = r.items.length > 1 ? `품목 ${r.items.length}개는 한 줄로 합쳐져요` : "";
-  openManual({row: r, ref: r.ref || "", note, date: r.date, store: r.store.slice(0, 40), amount: Math.round(r.amount), cat: top && top.category});
+function editRow(r) {   // every field of the line can be changed, item by item
+  openManual({row: r, ref: r.ref || "", date: r.date, store: r.store.slice(0, 40), amount: Math.round(r.amount), time: r.time, card: r.card, approval: r.approval,
+    items: r.items, cat: (r.items.slice().sort((a, b) => b.amount - a.amount)[0] || {}).category});
 }
 function deletedBox() {
   const list = M.deleted.filter(d => !d.keep && (state.month === "전체" || d.date.startsWith(state.month)));
@@ -1371,13 +1382,38 @@ const M = {todo: [], pend: [], timer: null, seed: null, ocr: {}, deleted: [], no
 const mErr = r => r.code === "PGRST202" ? "서버에 직접 입력 설정이 아직 안 돼 있어요 (manual.sql 실행 필요)." : r.error === "bad_input" ? "날짜·가맹점(40자 이내)·금액을 확인해 주세요." : pErr(r);
 function mMsg(t, bad) { const m = $("mMsg"); if (m) { m.textContent = t || ""; m.className = "pmsg" + (bad ? " bad" : ""); } }
 const closeManual = () => { $("mBack").hidden = true; $("mBox").innerHTML = ""; };
+const MI = {items: [], multi: false, pick: 0, amount: 0};   // the items of the form being filled in (the form itself is the popup)
+const catPath = i => `${MID2L1[i.category] || "분류 없음"} › ${i.category || "미분류"} › ${i.c3 || "자동"}`;
+const c3Choices = cat => { const n = {}; ROWS.forEach(r => r.items.forEach(i => { if (i.category === cat && i.c3 && i.c3 !== "기타") n[i.c3] = (n[i.c3] || 0) + 1; }));
+  return Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 12); };
+function paintItems() {
+  const box = $("mItems"), one = MI.items[0];
+  if (!MI.multi) {
+    box.innerHTML = `<div><span class="catlab">카테고리 (대 › 중 › 소)</span><button type="button" class="catbtn" data-pick="0"><b>${esc(catPath(one))}</b><span>바꾸기 ›</span></button></div>
+      <button type="button" class="linkbtn" id="miMulti">+ 품목 나눠 입력 (영수증처럼 여러 품목)</button>`;
+  } else {
+    box.innerHTML = `<span class="catlab">품목 ${MI.items.length}개</span>` + MI.items.map((it, n) => `<div class="mi"><div class="mi-top">
+        <input data-n="${n}" data-f="name" maxlength="40" placeholder="품목 이름" value="${esc(it.name)}" autocomplete="off"><input data-n="${n}" data-f="amount" inputmode="numeric" placeholder="금액" value="${esc(String(it.amount))}" autocomplete="off">
+        <button type="button" class="x" data-del="${n}" aria-label="품목 삭제" ${MI.items.length < 2 ? "disabled" : ""}>×</button></div>
+        <button type="button" class="catbtn sm" data-pick="${n}"><b>${esc(catPath(it))}</b><span>›</span></button></div>`).join("") +
+      `<button type="button" class="linkbtn" id="miAdd">+ 품목 추가</button><div class="misum" id="miSum"></div>`;
+    paintSum();
+  }
+}
+function paintSum() {
+  const el = $("miSum"); if (!el) return;
+  const tot = MI.items.reduce((x, i) => x + (parseInt(String(i.amount).replace(/[,\s원]/g, ""), 10) || 0), 0), amt = parseInt(String($("mf").elements.amount.value).replace(/[,\s원]/g, ""), 10) || 0;
+  el.innerHTML = tot === amt ? `품목 합계 ${won(tot)} · 금액과 같아요` : `<span class="bad">품목 합계 ${won(tot)} · 금액과 ${won(Math.abs(amt - tot))} 차이</span> <button type="button" class="ign" id="miFit">금액을 합계로 바꾸기</button>`;
+}
 function openManual(seed) {   // popup. seed: what the Mac could read; empty fields are marked "못 읽음"
   M.seed = seed; mMsg("");
   const miss = k => seed.from && !seed[k] ? "miss" : "", tag = k => miss(k) ? " · 못 읽음, 입력해 주세요" : "";
-  // category: all of them on one screen (big group on the left, its categories next to it)
-  const tree = Object.entries(TREE), known = tree.flatMap(([, mids]) => mids), cur = known.includes(seed.cat) ? seed.cat : "미분류";
+  const src = (seed.items && seed.items.length ? seed.items : [{name: "", amount: seed.amount || "", category: seed.cat || "미분류", c3: ""}]);
+  MI.items = src.map(i => ({name: i.name, amount: Math.round(i.amount) || "", category: i.category || "미분류", c3: i.c3 === "기타" ? "" : (i.c3 || "")}));
+  MI.multi = src.length > 1 || !!(seed.row && src.length === 1 && !seed.row.flat && src[0].name !== seed.row.store);
+  const tree = Object.entries(TREE), known = tree.flatMap(([, mids]) => mids);
   if (!known.includes("미분류")) tree.push(["기타", ["미분류"]]);
-  const cats = tree.map(([big, mids]) => `<div class="catrow"><div><span class="dot" style="background:${COLORS1[big] || "#8a8f98"}"></span>${esc(big)}</div><div>${mids.map(c => `<button type="button" data-cat="${esc(c)}" class="${c === cur ? "on" : ""}">${esc(c)}</button>`).join("")}</div></div>`).join("");
+  const cats = tree.map(([big, mids]) => `<div class="catrow"><div><span class="dot" style="background:${COLORS1[big] || "#8a8f98"}"></span>${esc(big)}</div><div>${mids.map(c => `<button type="button" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div></div>`).join("");
   const o = M.ocr[seed.ref] || {d: [], a: [], t: []};
   const chips = (field, list, label) => list.length ? `<div class="chipbox" data-for="${field}">${list.map(v => `<button type="button" data-v="${esc(String(v))}">${esc(label(v))}</button>`).join("")}</div>` : "";
   $("mBox").innerHTML = `<form class="mform" id="mf" novalidate><b>${seed.row ? "내역 수정" : "직접 입력"}</b>
@@ -1385,40 +1421,74 @@ function openManual(seed) {   // popup. seed: what the Mac could read; empty fie
     <label class="${miss("date")}"><span>날짜${tag("date")}</span><input type="date" name="date" value="${esc(seed.date || (seed.from ? "" : new Date().toLocaleDateString("sv-SE")))}"></label>${chips("date", o.d, v => v)}
     <label class="${miss("store")}"><span>가맹점${tag("store")}</span><input name="store" maxlength="40" value="${esc(seed.store || "")}" autocomplete="off"></label>${chips("store", o.t, v => v)}
     <label class="${miss("amount")}"><span>금액(원)${tag("amount")}</span><input name="amount" inputmode="numeric" value="${esc(String(seed.amount || ""))}" autocomplete="off"></label>${chips("amount", o.a, v => won(v))}
-    <div><span class="catlab">카테고리</span><button type="button" class="catbtn" id="mCatBtn"><b>${esc(cur)}</b><span>바꾸기 ›</span></button><input type="hidden" name="cat" value="${esc(cur)}"></div>
-    <div class="catpick"><div class="cathd"><b>카테고리 선택</b><button type="button" id="mCatBack">닫기</button></div>${cats}</div>
-    <div class="btns"><button class="btn" type="button" id="mCancel">취소</button><button class="btn pri" type="submit">저장</button></div><div class="pmsg bad" id="mfMsg"></div></form>`;
+    <div class="r2"><label><span>승인 시각</span><input type="time" name="time" value="${esc(seed.time || "")}"></label><label><span>카드 (이름만)</span><input name="card" maxlength="20" value="${esc(seed.card || "")}" autocomplete="off" placeholder="예: 삼성카드"></label></div>
+    <label><span>승인번호 (영수증에 찍힌 숫자, 카드번호 말고)</span><input name="approval" inputmode="numeric" maxlength="10" value="${esc(seed.approval || "")}" autocomplete="off"></label>
+    <div id="mItems"></div>
+    <div class="btns"><button class="btn" type="button" id="mCancel">취소</button><button class="btn pri" type="submit">저장</button></div><div class="pmsg bad" id="mfMsg"></div>
+    <div class="catpick"><div class="cathd"><b id="cpTitle">카테고리 선택</b><button type="button" id="mCatBack">닫기</button></div>
+      <div id="cp1">${cats}</div>
+      <div id="cp2" hidden><div class="sub" id="cp2t"></div><div class="cp2chips" id="cp2c"></div><div class="cp2in"><input id="cp2i" maxlength="14" placeholder="소분류 직접 쓰기" autocomplete="off"><button type="button" class="btn pri" id="cp2ok">확인</button></div></div></div></form>`;
+  paintItems();
   $("mCancel").onclick = closeManual;
   $("mf").onsubmit = saveManual;
-  let back = 0;                                // the picker takes over the popup, then returns to the same spot
+  let back = 0;                                // the category picker takes over the popup, then returns to the same spot
   const picking = on => { if (on) back = $("mBox").scrollTop; $("mf").classList.toggle("picking", on); $("mBox").scrollTop = on ? 0 : back; };
-  $("mCatBtn").onclick = () => { document.activeElement.blur(); picking(true); };
+  const stepOne = () => { $("cp1").hidden = false; $("cp2").hidden = true; $("cpTitle").textContent = "카테고리 선택 (대 › 중)";
+    $("mf").querySelectorAll("[data-cat]").forEach(x => x.classList.toggle("on", x.dataset.cat === MI.items[MI.pick].category)); };
+  const finish = c3 => { MI.items[MI.pick].c3 = c3; picking(false); paintItems(); };
   $("mCatBack").onclick = () => picking(false);
-  $("mf").querySelector(".catpick").onclick = e => {
-    const b = e.target.closest("[data-cat]"); if (!b) return;
-    $("mf").elements.cat.value = b.dataset.cat; $("mCatBtn").querySelector("b").textContent = b.dataset.cat;
-    $("mf").querySelectorAll("[data-cat]").forEach(x => x.classList.toggle("on", x === b));
-    picking(false);
-  };
-  $("mf").addEventListener("click", e => {     // a read word was tapped -> it goes into that field
-    const b = e.target.closest(".chipbox button"); if (!b) return;
-    const wrap = b.parentNode; $("mf").elements[wrap.dataset.for].value = b.dataset.v;
-    wrap.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  $("mf").addEventListener("input", e => {
+    const el = e.target, n = el.dataset.n; if (n === undefined) { if (el.name === "amount" && MI.multi) paintSum(); return; }
+    MI.items[+n][el.dataset.f] = el.value; if (el.dataset.f === "amount") paintSum(); });
+  $("mf").addEventListener("click", e => {
+    const t = e.target, b = t.closest("button"); if (!b) return;
+    if (b.dataset.pick !== undefined) { document.activeElement.blur(); MI.pick = +b.dataset.pick; stepOne(); picking(true); return; }
+    if (b.id === "miMulti") { MI.items[0].name = MI.items[0].name || $("mf").elements.store.value.trim(); MI.items[0].amount = $("mf").elements.amount.value.replace(/[,\s원]/g, ""); MI.multi = true; paintItems(); return; }
+    if (b.id === "miAdd") { MI.items.push({name: "", amount: "", category: MI.items[MI.items.length - 1].category, c3: ""}); paintItems(); return; }
+    if (b.dataset.del !== undefined) { MI.items.splice(+b.dataset.del, 1); paintItems(); return; }
+    if (b.id === "miFit") { $("mf").elements.amount.value = MI.items.reduce((x, i) => x + (parseInt(String(i.amount).replace(/[,\s원]/g, ""), 10) || 0), 0); paintSum(); return; }
+    if (b.dataset.cat !== undefined) {         // 대 › 중 chosen: now the 소분류
+      const it = MI.items[MI.pick], same = it.category === b.dataset.cat; it.category = b.dataset.cat; if (!same) it.c3 = "";
+      $("cp1").hidden = true; $("cp2").hidden = false; $("cpTitle").textContent = `${MID2L1[it.category] || "분류 없음"} › ${it.category}`;
+      $("cp2t").textContent = "소분류를 고르세요 (자동 = 가게·품목 이름으로 알아서)";
+      $("cp2c").innerHTML = ["", ...c3Choices(it.category), "기타"].map(c => `<button type="button" data-c3="${esc(c)}" class="${c === it.c3 ? "on" : ""}">${c ? esc(c) : "자동"}</button>`).join("");
+      $("cp2i").value = it.c3 && !["기타", ...c3Choices(it.category)].includes(it.c3) ? it.c3 : ""; return; }
+    if (b.dataset.c3 !== undefined) { finish(b.dataset.c3); return; }
+    if (b.id === "cp2ok") { finish($("cp2i").value.trim()); return; }
+    const chip = b.closest(".chipbox button"); if (!chip) return;      // a read word was tapped -> it goes into that field
+    const wrap = chip.parentNode; $("mf").elements[wrap.dataset.for].value = chip.dataset.v;
+    wrap.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === chip));
+    if (wrap.dataset.for === "amount" && MI.multi) paintSum();
   });
   $("mBack").hidden = false; $("mBox").scrollTop = 0;
 }
 async function sendManual(data) {
   const c = creds(); const r = await rpc("g_manual_add", {p_name: c.name, p_pin: c.pin, p_data: data});
-  if (!r.ok) { const m = $("mfMsg"); if (m) m.textContent = mErr(r); else mMsg(mErr(r), true); }
+  if (!r.ok) {
+    const big = r.error === "bad_input" && new TextEncoder().encode(JSON.stringify(data)).length > 1900;   // the server still has the old, smaller limit
+    const msg = big ? "품목이 많아서 서버 설정 업데이트(manual.sql)가 필요해요." : mErr(r), m = $("mfMsg"); if (m) m.textContent = msg; else mMsg(msg, true);
+  }
   return r.ok;
 }
 async function saveManual(e) {
   e.preventDefault();
-  const f = e.target.elements, amount = f.amount.value.replace(/[,\s원]/g, ""), store = f.store.value.trim();
-  if (!f.date.value || !store || !/^-?\d{1,9}$/.test(amount)) { $("mfMsg").textContent = "날짜·가맹점·금액을 모두 입력해 주세요."; return; }
+  const f = e.target.elements, num = v => String(v).replace(/[,\s원]/g, ""), amount = num(f.amount.value), store = f.store.value.trim(), msg = t => { $("mfMsg").textContent = t; };
+  if (!f.date.value || !store || !/^-?\d{1,9}$/.test(amount)) return msg("날짜·가맹점·금액을 모두 입력해 주세요.");
+  const approval = f.approval.value.replace(/\D/g, ""), card = f.card.value.trim(), seed = M.seed, row = seed.row;
+  if (approval && (approval.length < 4 || approval.length > 10)) return msg("승인번호는 4~10자리 숫자예요. 카드번호는 저장하지 않아요.");
+  if (/\d{4,}/.test(card)) return msg("카드는 이름만 적어 주세요. 숫자(카드번호)는 저장하지 않아요.");
+  let items;
+  if (MI.multi) {
+    items = MI.items.map(i => [i.name.trim(), parseInt(num(i.amount), 10), i.category, i.c3]);
+    if (items.some(i => !i[0] || !Number.isInteger(i[1]))) return msg("품목마다 이름과 금액을 넣어 주세요.");
+    const diff = +amount - items.reduce((x, i) => x + i[1], 0);
+    if (Math.abs(diff) === 1) items[items.length - 1][1] += diff;       // rounding of receipts
+    else if (diff) return msg(`품목 합계가 금액과 ${won(Math.abs(diff))} 달라요. '금액을 합계로 바꾸기'를 눌러 맞춰 주세요.`);
+  } else items = [[store, +amount, MI.items[0].category, MI.items[0].c3]];
   const btn = e.target.querySelector("[type=submit]"); btn.disabled = true;
-  const seed = M.seed, data = {op: "add", date: f.date.value, store, amount: +amount, category: f.cat.value, ref: seed.ref || ""};
-  const row = seed.row;                               // set when a ledger row is being edited
+  const keepOrBlank = (now, before) => now || (before ? "-" : "");      // emptied on purpose -> "-"
+  const data = {op: "add", date: f.date.value, store, amount: +amount, category: items.slice().sort((a, b) => b[1] - a[1])[0][2], ref: seed.ref || "", items,
+    time: keepOrBlank(f.time.value, row && row.time), card: keepOrBlank(card, row && row.card), approval: keepOrBlank(approval, row && row.approval)};
   if (row && row.mid) data.mid = row.mid;
   else if (row) { data.mid = newId(); data.replace = [row.date, row.store, row.amount]; }
   const ok = await sendManual(data);
@@ -1748,7 +1818,7 @@ $("loginForm").onsubmit = e => { e.preventDefault(); const n = $("inName").value
 $("logout").onclick = () => { store(SK, undefined); ROWS = []; $("inPin").value = ""; showLogin(""); };
 document.addEventListener("visibilitychange", () => { const s = fetchStore(SK); if (document.visibilityState === "visible" && s && !$("appView").hidden) load(s.name, s.pin); });
 // ---------- 버전: scripts/release.py 가 올릴 때마다 바꿈 ----------
-const APP_VERSION = "2026-12-05.11";
+const APP_VERSION = "2026-12-08.1";
 $("ver").textContent = "버전 " + APP_VERSION;
 const goVersion = v => location.replace(location.pathname + "?v=" + encodeURIComponent(v));   // a new address skips the phone's stored copy
 async function checkVersion(atStart) {
