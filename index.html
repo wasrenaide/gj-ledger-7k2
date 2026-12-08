@@ -310,6 +310,7 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .until small{display:block;font-size:11px;color:var(--sub)}
 .until input{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:6px 10px;font-size:16px;flex:none;width:170px}
 .until>span{min-width:0}
+.clog{margin-top:6px}.clog summary{cursor:pointer}.clr{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)}.clr small{display:block;font-size:11px}
 #pLast{margin-top:8px}#pLast b{color:var(--text)}#pLast:empty{display:none}
 .thumbs:empty{margin:0}.pmsg:empty,#pJob:empty{display:none}
 .mini{padding:10px 16px}.mini-hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub)}
@@ -1254,6 +1255,7 @@ function buildPhoto() {
       <input id="pFilesSx" type="file" accept="image/*,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
       <div class="duo"><button class="btn pri" id="pAdd" type="button" aria-expanded="false">+ 올리기</button><button class="btn pri send" id="pUp" type="button" hidden>보내기</button><button class="btn pri" id="pRead" type="button" disabled>맥에서 읽기</button></div>
       <div class="sub num" id="pLast"></div>
+      <details class="sub clog" id="pLog" hidden></details>
       <div id="pMenu" hidden>
         <div class="pickrow"><button class="btn" id="pPick" type="button">영수증·주문내역 사진</button>${Q("receipt")}</div>
         <div class="pickrow"><button class="btn" id="pPickHy" type="button">현대카드 명세서</button>${Q("hyundai")}</div>
@@ -1378,6 +1380,9 @@ function paintLast() {   // up to which day each card company's lines are in the
   const el = $("pLast"); if (!el) return;
   el.innerHTML = Object.entries(M.cardLast || {}).sort().map(([k, d]) => `${esc(k)} <b>${esc(d.slice(5).replace("-", "/"))}</b>`).join(" · ");
   if (el.innerHTML) el.innerHTML = "카드 내역 어디까지 — " + el.innerHTML;
+  const lg = $("pLog"), log = M.cardLog || []; if (!lg) return;      // history of statement uploads, newest first
+  lg.hidden = !log.length;
+  lg.innerHTML = `<summary>입력 기록 ${log.length}건</summary>` + log.map(l => `<div class="clr"><span>${esc(l.when.slice(5))} · ${esc(l.company)}</span><span>${l.until ? "~" + esc(l.until.slice(5).replace("-", "/")) : "-"}${+l.lines ? " · " + (+l.lines) + "줄" : ""}${l.note ? `<small>${esc(l.note)}</small>` : ""}</span></div>`).join("");
 }
 function openPhoto() { buildPhoto(); paintLast(); paintThumbs(); refreshStatus(); paintManual(); renderChk(); refreshPending(); }
 
@@ -1779,7 +1784,7 @@ function applyData(r) {
   M.notDup = new Set((r.config && r.config.not_dup) || []);
   M.ocr = (r.config && r.config.ocr) || {}; M.deleted = (r.config && r.config.deleted) || [];
   COVER = (r.config && r.config.cover) || "";
-  M.cardLast = (r.config && r.config.card_last) || {}; paintLast();
+  M.cardLast = (r.config && r.config.card_last) || {}; M.cardLog = (r.config && r.config.card_log) || []; paintLast();
   $("updated").textContent = r.config && r.config.updated ? "갱신 " + shortStamp(r.config.updated) : "";
   ROWS = Object.keys(r.months || {}).sort().flatMap(k => r.months[k]);
   if (!ROWS.length) { view("load"); $("loadView").textContent = "아직 올라온 가계부 데이터가 없어요."; return; }
@@ -1827,7 +1832,7 @@ $("loginForm").onsubmit = e => { e.preventDefault(); const n = $("inName").value
 $("logout").onclick = () => { store(SK, undefined); ROWS = []; $("inPin").value = ""; showLogin(""); };
 document.addEventListener("visibilitychange", () => { const s = fetchStore(SK); if (document.visibilityState === "visible" && s && !$("appView").hidden) load(s.name, s.pin); });
 // ---------- 버전: scripts/release.py 가 올릴 때마다 바꿈 ----------
-const APP_VERSION = "2026-12-08.2";
+const APP_VERSION = "2026-12-08.3";
 $("ver").textContent = "버전 " + APP_VERSION;
 const goVersion = v => location.replace(location.pathname + "?v=" + encodeURIComponent(v));   // a new address skips the phone's stored copy
 async function checkVersion(atStart) {
